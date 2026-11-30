@@ -1,0 +1,12 @@
+# Tailscale egress to Aperture (ai.gerbil-dragon.ts.net) for Assist. The
+# LiteLLM integration points at http://aperture.home-assistant.svc.cluster.local/v1
+apiVersion: v1
+kind: Service
+metadata:
+  name: aperture
+  namespace: home-assistant
+  annotations:
+    tailscale.com/tailnet-fqdn: ai.gerbil-dragon.ts.net
+spec:
+  externalName: unused  # tailscale operator rewrites this
+  type: ExternalName

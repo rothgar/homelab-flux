@@ -7,3 +7,4 @@ resources:
   - values-configmap.yaml
   - httproute.yaml
   - tailscale-ingress.yaml
+  - aperture-egress.yaml
