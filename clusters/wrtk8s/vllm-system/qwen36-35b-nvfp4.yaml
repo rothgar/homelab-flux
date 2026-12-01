@@ -1,6 +1,6 @@
 # nvidia/Qwen3.6-35B-A3B-NVFP4 on one GB10 (~18 GB of NVFP4 weights, so plenty of KV cache at 262144 context).
 # Ported from the dgx cluster (dgx-example manifests/qwen36-35b-nvfp4.yaml), whose config came from the sparkrun arena
-# recipe; reworked to match qwen36-35b-a3b here: device-plugin GPU, one model per GB10, the pulsys HF cache, the
+# recipe; reworked to match qwen36-35b-a3b here: device-plugin GPU, one model per GB10, the
 # hf-token secret and a Tailscale-exposed Service.
 #
 # Scaled to 0: the same model as qwen36-35b-a3b in NVFP4, kept as the example the dgx cluster ran. To try it, scale
@@ -28,9 +28,6 @@ spec:
     spec:
       terminationGracePeriodSeconds: 15
       runtimeClassName: nvidia
-      hostAliases:
-        - ip: 10.1.1.164
-          hostnames: [hf.jgarr.net]
       tolerations:
         - key: nvidia.com/gpu
           operator: Exists
@@ -101,8 +98,6 @@ spec:
                   key: token
             - name: HF_HOME
               value: /models/huggingface
-            - name: HF_ENDPOINT
-              value: http://hf.jgarr.net
             - name: DO_NOT_TRACK
               value: "1"
             # from the sparkrun recipe
