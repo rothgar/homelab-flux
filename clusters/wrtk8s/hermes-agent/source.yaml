@@ -1,9 +1,0 @@
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: hermes-agent-operator
-  namespace: hermes-agent
-spec:
-  type: oci
-  interval: 1h
-  url: oci://ghcr.io/hermeum/charts

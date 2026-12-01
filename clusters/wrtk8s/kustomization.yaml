@@ -16,7 +16,6 @@ resources:
   - gateway-api
   - frigate
   - headlamp
-  - hermes-agent
   - hockeytime
   - home-assistant
   - immich
@@ -50,7 +49,6 @@ resources:
   - paperless-ngx
   - reaparr
   - romm
-  - tautulli
   - registry
   - resolve-db
   - reloader
