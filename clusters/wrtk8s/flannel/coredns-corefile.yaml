@@ -7,6 +7,12 @@
 # routes to the account-scoped resolver via SNI. No LAN DNS fallback —
 # CoreDNS's forward plugin can't mix DoT + plain in one block, and a
 # plain LAN fallback would silently bypass filtering anyway.
+#
+# Control D answers REFUSED when queries burst, so keep upstream traffic low:
+# - talos.invalid is the nodes' search domain; pods with ndots:5 append it to
+#   every external name. Answer it here instead of forwarding it.
+# - serve_stale hands back the last good answer (up to 1h old) while it
+#   refreshes, so a refused refresh doesn't fail the lookup.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -23,6 +29,12 @@ spec:
       engineVersion: v2
       data:
         Corefile: |
+          talos.invalid:53 {
+              errors
+              template ANY ANY {
+                  rcode NXDOMAIN
+              }
+          }
           .:53 {
               errors
               health {
@@ -41,7 +53,9 @@ spec:
                   policy sequential
                   max_concurrent 1000
               }
-              cache 30
+              cache 300 {
+                  serve_stale 1h immediate
+              }
               loop
               reload
               loadbalance

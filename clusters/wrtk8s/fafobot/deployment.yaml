@@ -33,6 +33,10 @@ spec:
         app: fafobot
     spec:
       automountServiceAccountToken: false
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "2" # look up external names directly instead of trying every search domain first
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
