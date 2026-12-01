@@ -93,7 +93,7 @@ spec:
             - name: tmp
               mountPath: /tmp
         - name: bot
-          image: cr.jgarr.net/fafobot:0.1.7
+          image: cr.jgarr.net/fafobot:0.1.8
           envFrom:
             - secretRef:
                 name: fafobot-secrets
@@ -111,6 +111,18 @@ spec:
               value: urn:li:organization:112021713
             - name: LINKEDIN_API_VERSION
               value: "202611"
+            # Instagram Login (no Facebook Page); the token comes from 1Password.
+            - name: INSTAGRAM_USER_ID
+              value: "17841470682213235"
+            - name: INSTAGRAM_API_VERSION
+              value: v27.0
+            # Signal sender -> Instagram account invited as a Collab on their posts
+            - name: INSTAGRAM_COLLABORATORS
+              value: e7e69d8f-c35b-44e7-92c3-ddb5c7b2d0a9=justinleegarrison,46b55cbb-5976-4827-952c-dc7e30954c61=autumn_nash_
+            # Cloudflare Tunnel public hostname -> fafobot.fafobot.svc:8080. Only serves
+            # /healthz and /media/<random token>/..., each link until Instagram has fetched it.
+            - name: FAFOBOT_PUBLIC_BASE_URL
+              value: https://fafobot-media.fafo.fm
             - name: FAFOBOT_APPROVALS_REQUIRED
               value: "2"
             - name: FAFOBOT_APPROVAL_EMOJI
