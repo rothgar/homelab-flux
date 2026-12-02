@@ -142,7 +142,8 @@ spec:
           # Ready once the DRA kubelet plugin has registered with kubelet.
           readinessProbe:
             exec:
-              command: ["bash", "-c", "test -S /var/lib/kubelet/plugins_registry/wolf.dra.io-reg.sock"]
+              # Registration socket name carries a per-start UUID.
+              command: ["bash", "-c", "compgen -G '/var/lib/kubelet/plugins_registry/wolf.dra.io-*-reg.sock'"]
             periodSeconds: 15
           env:
             - { name: LOG_LEVEL,  value: "5" }
