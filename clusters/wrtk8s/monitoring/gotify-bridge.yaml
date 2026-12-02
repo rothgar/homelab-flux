@@ -1,0 +1,81 @@
+# Converts Alertmanager webhooks into Gotify messages.
+# The Gotify application token lives in 1Password item
+# `monitoring_gotify-alertmanager`, field `token`.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: gotify-alertmanager
+  namespace: monitoring
+spec:
+  refreshInterval: 12h
+  secretStoreRef:
+    name: onepassword
+    kind: ClusterSecretStore
+  target:
+    name: gotify-alertmanager
+  data:
+    - secretKey: token
+      remoteRef:
+        key: monitoring_gotify-alertmanager/token
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager-gotify-bridge
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alertmanager-gotify-bridge
+  template:
+    metadata:
+      labels:
+        app: alertmanager-gotify-bridge
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bridge
+          # renovate: image=druggeri/alertmanager_gotify_bridge
+          image: druggeri/alertmanager_gotify_bridge:2.3.2
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: GOTIFY_ENDPOINT
+              value: http://gotify.gotify.svc.cluster.local/message
+            - name: GOTIFY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gotify-alertmanager
+                  key: token
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager-gotify-bridge
+  namespace: monitoring
+spec:
+  selector:
+    app: alertmanager-gotify-bridge
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

@@ -7,6 +7,8 @@ resources:
   - release.yaml
   - httproute.yaml
   - alerting-rules.yaml
+  - service-alerts.yaml
+  - gotify-bridge.yaml
   - tailscale-ingress.yaml
   - poditlater-egress.yaml
   - poditlater-scrapeconfig.yaml

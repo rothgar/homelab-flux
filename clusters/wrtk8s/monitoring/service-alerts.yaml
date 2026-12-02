@@ -1,0 +1,63 @@
+# Service health alerts routed to Gotify (Alertmanager matches notify=gotify).
+#
+# Pods on nodes that nodenap has powered off are expected to be down, so:
+#  - ServicePodNotReady only counts pods on Ready nodes.
+#  - ServicePodPending skips DaemonSet pods and the namespaces pinned to a
+#    napping node while that node carries the nodenap taint.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: service-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: service-health
+      rules:
+        - alert: ServicePodNotReady
+          expr: |
+            (
+              max by (namespace, pod) (kube_pod_status_ready{condition="false"}) == 1
+            )
+            * on (namespace, pod) group_left (node)
+              max by (namespace, pod, node) (kube_pod_info{node!=""})
+            * on (node) group_left ()
+              max by (node) (kube_node_status_condition{condition="Ready", status="true"} == 1)
+            unless on (namespace, pod)
+              (max by (namespace, pod) (kube_pod_status_phase{phase=~"Succeeded|Failed"}) == 1)
+            unless on (namespace, pod)
+              max by (namespace, pod) (kube_pod_owner{owner_kind="Job"})
+          for: 10m
+          labels:
+            severity: warning
+            notify: gotify
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} is not ready"
+            description: "Not ready for more than 10 minutes on {{ $labels.node }}. Check its readiness probe, logs and events."
+            priority: "8"
+
+        - alert: ServicePodPending
+          expr: |
+            (
+              max by (namespace, pod) (kube_pod_status_phase{phase="Pending"}) == 1
+            )
+            unless on (namespace, pod)
+              max by (namespace, pod) (kube_pod_owner{owner_kind=~"DaemonSet|Job"})
+            unless on (namespace) (
+                group by (namespace) (label_replace(
+                  kube_node_spec_taint{key="nodenap.rothgar.github.io/off", node="3d"},
+                  "namespace", "direwolf-dev", "", ""))
+              or
+                group by (namespace) (label_replace(
+                  kube_node_spec_taint{key="nodenap.rothgar.github.io/off", node="qb2"},
+                  "namespace", "tt-operator-system", "", ""))
+            )
+          for: 10m
+          labels:
+            severity: warning
+            notify: gotify
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} is stuck Pending"
+            description: "Pending for more than 10 minutes (unschedulable, image pull or volume attach). Check kubectl describe pod."
+            priority: "8"

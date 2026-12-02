@@ -50,6 +50,9 @@ spec:
       containers:
         - name: tsidp
           image: ghcr.io/tailscale/tsidp:latest
+          # Extra localhost-only listener so the readiness probe can reach
+          # tsidp; the real listener lives inside tsnet on the tailnet IP.
+          args: ["-local-port=8080"]
           env:
             # tsidp is pre-1.0 and gated behind this env var upstream.
             - name: TAILSCALE_USE_WIP_CODE
@@ -72,11 +75,12 @@ spec:
           ports:
             - name: https
               containerPort: 443
-          # No readinessProbe: tsidp uses `tsnet` and binds its listener
-          # to the tailnet-assigned IP, not the pod IP. A tcpSocket probe
-          # against the pod IP always fails with connection refused. This
-          # pod isn't fronted by a k8s Service — traffic reaches it only
-          # via tailnet — so k8s-side readiness has no consumer anyway.
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/.well-known/openid-configuration"]
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests:
               cpu: 50m

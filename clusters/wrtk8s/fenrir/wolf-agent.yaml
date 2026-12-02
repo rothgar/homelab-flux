@@ -139,6 +139,11 @@ spec:
         - name: wolf-agent
           image: cr.jgarr.net/fenrir/wolf-agent:dev
           imagePullPolicy: Always
+          # Ready once the DRA kubelet plugin has registered with kubelet.
+          readinessProbe:
+            exec:
+              command: ["bash", "-c", "test -S /var/lib/kubelet/plugins_registry/wolf.dra.io-reg.sock"]
+            periodSeconds: 15
           env:
             - { name: LOG_LEVEL,  value: "5" }
             - { name: APP_NAME,   value: wolf-agent }
@@ -170,6 +175,11 @@ spec:
           # which is a known-good older release.
           image: ghcr.io/games-on-whales/wolf:stable
           imagePullPolicy: IfNotPresent
+          # WOLF_HTTP_PORT below; hostNetwork, so this is 3d's LAN IP.
+          readinessProbe:
+            tcpSocket:
+              port: 48989
+            periodSeconds: 15
           env:
             - { name: XDG_RUNTIME_DIR, value: /var/run/wolf-sockets }
             - { name: TZ,              value: America/Los_Angeles }

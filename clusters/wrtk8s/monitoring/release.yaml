@@ -130,3 +130,23 @@ spec:
         # Two gossiping replicas (chart default anti-affinity spreads them) so
         # alerts still fire when the node hosting one goes down.
         replicas: 2
+      # Only alerts labelled notify=gotify (service-alerts.yaml) are sent;
+      # everything else from the default rule set stays visible in the UI.
+      config:
+        route:
+          receiver: "null"
+          group_by: [alertname, namespace]
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 12h
+          routes:
+            - receiver: "null"
+              matchers: ['alertname = "Watchdog"']
+            - receiver: gotify
+              matchers: ['notify = "gotify"']
+        receivers:
+          - name: "null"
+          - name: gotify
+            webhook_configs:
+              - url: http://alertmanager-gotify-bridge.monitoring.svc.cluster.local:8080/gotify_webhook
+                send_resolved: true
