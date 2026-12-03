@@ -1,0 +1,12 @@
+# Tailscale egress to Aperture (ai.gerbil-dragon.ts.net); switchyard.toml
+# points its llm_clients at http://aperture.switchyard.svc.cluster.local.
+apiVersion: v1
+kind: Service
+metadata:
+  name: aperture
+  namespace: switchyard
+  annotations:
+    tailscale.com/tailnet-fqdn: ai.gerbil-dragon.ts.net
+spec:
+  externalName: unused  # tailscale operator rewrites this
+  type: ExternalName

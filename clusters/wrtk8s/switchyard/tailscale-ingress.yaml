@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: switchyard-tailscale
+  namespace: switchyard
+spec:
+  ingressClassName: tailscale
+  rules:
+    - host: switchyard
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: switchyard
+                port:
+                  number: 4000
+  tls:
+    - hosts:
+        - switchyard

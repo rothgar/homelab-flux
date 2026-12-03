@@ -1,0 +1,14 @@
+# Append-only routing decision log (routing.jsonl). iSCSI, not NFS: the
+# container runs as UID 1000, which the Synology NFS export refuses.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: switchyard-data
+  namespace: switchyard
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: synology-iscsi
+  resources:
+    requests:
+      storage: 5Gi

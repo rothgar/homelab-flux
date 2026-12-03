@@ -55,6 +55,7 @@ resources:
   - reloader
   - rpi-led-daemon
   - sportswatch
+  - switchyard
   - tailscale
   - timesync
   - tts
