@@ -15,8 +15,8 @@ metadata:
   name: qwen38-27b-qb2
   namespace: vllm-system
 spec:
-  # KEDA owns the replica count (0 or 1).
-  replicas: 0
+  # No `replicas`: KEDA owns the count (0 or 1). Setting it here makes every Flux reconcile scale the model
+  # back to 0 under a running request (seen 2026-12-03, a scale-down ten minutes after a wake).
   strategy:
     type: Recreate
   selector:
