@@ -108,8 +108,15 @@ data:
   READY_TMO: "1800"
   CAP: "262208"
   MAX_MODEL_LEN: "262144"
+  # 8 is the engine's maximum (SESS x (MTP+1) <= 32).
   SESS: "8"
   MTP: "3"
+  # Prefix reuse (--reuse-prefix): a request that continues an earlier one
+  # re-prefills only the new part. Agent loops (Claude Code via Switchyard)
+  # resend the whole conversation every turn; without it every turn re-prefilled
+  # ~32k tokens (0 prefix hits, ~36 s to first token). With no KV_STORE the
+  # engine auto-sizes a host-RAM prefix store of up to 4 GiB per rank.
+  REUSE: "1"
   EXTRA_ENV: GR8_QW38_PLE_CACHE_MIB=4096
 ---
 apiVersion: leaderworkerset.x-k8s.io/v1
