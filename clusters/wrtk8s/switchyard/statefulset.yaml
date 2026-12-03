@@ -39,7 +39,6 @@ spec:
         nodeAffinity:
           # Upstream builds for x86-64-v3 (AVX2) and neoverse-n1 (LSE atomics,
           # .cargo/config.toml); older CPUs such as the Pi 4s die with SIGILL.
-          # The GB10s run inference; keep the router off them.
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
@@ -50,17 +49,14 @@ spec:
                   - key: feature.node.kubernetes.io/cpu-cpuid.ATOMICS
                     operator: In
                     values: ["true"]
-                  - key: kubernetes.io/hostname
-                    operator: NotIn
-                    values: [spark, sparky]
-          # 3d and qb2 are fine but nap (nodenap); prefer always-on nodes.
+          # Nodes nodenap powers off are fine; prefer always-on ones.
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 50
               preference:
                 matchExpressions:
                   - key: kubernetes.io/hostname
                     operator: NotIn
-                    values: [3d, qb2]
+                    values: [3d, qb2, spark, sparky]
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
