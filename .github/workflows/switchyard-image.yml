@@ -1,6 +1,7 @@
 # Builds NVIDIA-NeMo/Switchyard's server image (upstream publishes no
-# container) for clusters/wrtk8s/switchyard. Bump SWITCHYARD_REF to rebuild,
-# then point the Deployment at the new short-sha tag.
+# container) for clusters/wrtk8s/switchyard. Bump SWITCHYARD_VERSION and
+# SWITCHYARD_REF (the tag's commit, `git ls-remote ... refs/tags/vX^{}`) to rebuild,
+# then point the Deployment at the new version tag.
 name: switchyard-image
 on:
   push:
@@ -13,7 +14,8 @@ permissions:
   packages: write
 
 env:
-  SWITCHYARD_REF: 49defa3634c59e52a013d4a163f8666e93287517
+  SWITCHYARD_VERSION: 0.4.0
+  SWITCHYARD_REF: 5386e20657a9a5e43bf6e4ba1895c1db5b68ea23
   IMAGE: ghcr.io/rothgar/switchyard-server
 
 jobs:
@@ -69,6 +71,6 @@ jobs:
       - name: Tag the multi-arch manifest
         working-directory: /tmp/digests
         run: |
-          tag="${IMAGE}:${SWITCHYARD_REF:0:7}"
+          tag="${IMAGE}:${SWITCHYARD_VERSION}"
           docker buildx imagetools create -t "$tag" $(printf "${IMAGE}@sha256:%s " *)
           docker buildx imagetools inspect "$tag"
