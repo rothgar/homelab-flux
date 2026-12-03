@@ -1,0 +1,171 @@
+# Qwen3.8-27B on qb2 (Tenstorrent QuietBox 2, 4x Blackhole) with DFlash2 speculative decoding: the
+# moconnor/qwen3.8-27b-QB2 bundle as built by ~/src/qb2/k8s/qwen38-qb2-dflash/Dockerfile. Same settings as the
+# 2026-11-21 qb2 bench run (results/qb2-wrtk8s/qwen3.8-27b-qb2-dflash): 262,144-token context, 8 sequences,
+# prefix caching, qwen3_coder tool calls. Bench: 8k-token agent turn 0.9 s to first token, 32k prompt 3.3 s,
+# 1k prompt x 8 users 399 tok/s total.
+#
+# Used by the rabble.radio discobox factory: Claude Code subagents in delivery boxes reach it through
+# Switchyard (route `qwen3.8-27b-qb2`), so the spark pair (qwen38-flash-next) keeps the triage main loops.
+#
+# Scales to zero when idle (qwen38-27b-qb2-scaler.yaml); nodenap then powers qb2 off. The first request
+# after that wakes qb2 and waits for the model: boot plus a warm load of ~5 min.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen38-27b-qb2
+  namespace: vllm-system
+spec:
+  # KEDA owns the replica count (0 or 1).
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: qwen38-27b-qb2
+  template:
+    metadata:
+      labels:
+        app: qwen38-27b-qb2
+        # Picked up by podmonitor.yaml (vLLM /metrics on port http).
+        vllm-model: "true"
+    spec:
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        kubernetes.io/hostname: qb2
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      resourceClaims:
+        - name: tt
+          resourceClaimTemplateName: tt-4chip
+      containers:
+        - name: vllm
+          image: cr.jgarr.net/qb2-bench/qwen38-qb2-dflash:75f94c6c7a7e-3
+          # The image's run.sh builds the vLLM command and appends these.
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8000"
+            - --served-model-name
+            - qwen3.8-27b-qb2
+          env:
+            # Caches on qb2's model disk, the same paths the bench pod used, so a start reuses the
+            # compiled kernels and converted weights (cold build ~17 min, warm start ~5 min).
+            - name: HF_HOME
+              value: /hf
+            - name: TT_CACHE_HOME
+              value: /tensor-cache
+            - name: TT_CACHE_PATH
+              value: /tensor-cache
+            - name: TT_DIT_CACHE_DIR
+              value: /weight-cache
+            - name: TT_METAL_CACHE
+              value: /cache
+            - name: XDG_CACHE_HOME
+              value: /cache/xdg
+            - name: TRITON_CACHE_DIR
+              value: /cache/triton
+            - name: TORCHINDUCTOR_CACHE_DIR
+              value: /cache/inductor
+            - name: TTNN_CONFIG_OVERRIDES
+              value: '{"cache_path": "/cache/ttnn", "model_cache_path": "/tensor-cache/ttnn-models"}'
+          ports:
+            - containerPort: 8000
+              name: http
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            # 30 min: a warm start is ~5 min, a start that rebuilds the caches ~17 min.
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 4
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          resources:
+            claims:
+              - name: tt
+            requests:
+              memory: 16Gi
+              hugepages-1Gi: 8Gi
+            limits:
+              hugepages-1Gi: 8Gi
+          volumeMounts:
+            - name: hf
+              mountPath: /hf
+            - name: jit
+              mountPath: /cache
+            - name: weights
+              mountPath: /weight-cache
+            - name: tensors
+              mountPath: /tensor-cache
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: hf
+          hostPath:
+            path: /var/mnt/model/qb2-bench/hf
+            type: DirectoryOrCreate
+        - name: jit
+          hostPath:
+            path: /var/mnt/model/qb2-bench/cache/qwen3.8-27b-qb2-dflash/jit
+            type: DirectoryOrCreate
+        - name: weights
+          hostPath:
+            path: /var/mnt/model/qb2-bench/cache/qwen3.8-27b-qb2-dflash/weights
+            type: DirectoryOrCreate
+        - name: tensors
+          hostPath:
+            path: /var/mnt/model/qb2-bench/cache/qwen3.8-27b-qb2-dflash/tensors
+            type: DirectoryOrCreate
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Gi
+---
+# In-cluster backend for the KEDA HTTP interceptor; clients use the Service in qwen38-27b-qb2-scaler.yaml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen38-27b-qb2-backend
+  namespace: vllm-system
+spec:
+  selector:
+    app: qwen38-27b-qb2
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+# All four Blackhole chips (2x p300c) on qb2. Same as the bench namespace's tt-4chip.
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: tt-4chip
+  namespace: vllm-system
+spec:
+  spec:
+    devices:
+      requests:
+        - name: chips
+          exactly:
+            deviceClassName: tenstorrent.com
+            allocationMode: ExactCount
+            count: 4

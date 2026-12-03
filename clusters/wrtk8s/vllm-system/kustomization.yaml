@@ -8,6 +8,9 @@ resources:
   - ds41-flash.yaml
   - qwen36-35b-nvfp4.yaml
   - qwen38-27b-nvfp4.yaml
+  # Qwen3.8-27B on qb2 (Tenstorrent), scaled 0-1 by requests through the KEDA HTTP interceptor.
+  - qwen38-27b-qb2.yaml
+  - qwen38-27b-qb2-scaler.yaml
   - resourceclaimtemplates.yaml
   - lws-kustomization.yaml
   - podmonitor.yaml

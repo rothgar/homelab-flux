@@ -1,0 +1,67 @@
+# Scale qwen38-27b-qb2 to zero after 30 minutes with no requests, and wake it on the next request. With the
+# model gone qb2 has nothing to run and nodenap powers it off; a held request makes the pod Pending and nodenap
+# powers qb2 back on (same pattern as qwen36-35b-a3b-scaler.yaml).
+#
+# Traffic path:
+#   client → 10.1.1.173:8000 or qwen38-27b-qb2.<tailnet>.ts.net:8000
+#          → Service keda/qwen38-27b-qb2 (selects the interceptor pods)
+#          → interceptor matches the Host header below, holds the request,
+#            scales the Deployment 0→1 and waits for it to be Ready
+#          → qwen38-27b-qb2-backend:8000
+#
+# A cold start is qb2 booting plus a warm model load (~5 min); clients need a timeout longer than that
+# (Switchyard's qb2 client allows 20 min).
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen38-27b-qb2
+  namespace: keda
+  annotations:
+    metallb.io/loadBalancerIPs: "10.1.1.173"
+    tailscale.com/expose: "true"
+    tailscale.com/hostname: "qwen38-27b-qb2"
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/component: interceptor
+    app.kubernetes.io/instance: keda-add-ons-http
+    app.kubernetes.io/name: http-add-on
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8080
+---
+apiVersion: http.keda.sh/v1alpha1
+kind: HTTPScaledObject
+metadata:
+  name: qwen38-27b-qb2
+  namespace: vllm-system
+spec:
+  # Host headers clients send, with and without the port.
+  hosts:
+    - 10.1.1.173
+    - 10.1.1.173:8000
+    - qwen38-27b-qb2
+    - qwen38-27b-qb2:8000
+    - qwen38-27b-qb2.gerbil-dragon.ts.net
+    - qwen38-27b-qb2.gerbil-dragon.ts.net:8000
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: qwen38-27b-qb2
+    service: qwen38-27b-qb2-backend
+    port: 8000
+  replicas:
+    min: 0
+    max: 1
+  # In-flight requests keep it active, so a long generation is never cut off.
+  scalingMetric:
+    concurrency:
+      targetValue: 1
+  # 30 minutes with no requests in flight → scale to 0.
+  scaledownPeriod: 1800
+  timeouts:
+    # Hold the first request through a qb2 boot (nodenap allows 10 min) plus a warm model load.
+    conditionWait: 20m
+    # Non-streaming completions can take minutes before the first byte.
+    responseHeader: 10m
