@@ -6,6 +6,8 @@ resources:
   - aperture-egress.yaml
   - statefulset.yaml
   - tailscale-ingress.yaml
+  - podmonitor.yaml
+  - dashboard.yaml
 configMapGenerator:
   - name: switchyard-config
     files:
