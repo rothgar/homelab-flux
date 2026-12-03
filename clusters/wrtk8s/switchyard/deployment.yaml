@@ -1,7 +1,6 @@
 # NVIDIA-NeMo/Switchyard model router in front of Aperture for the rabble.radio
-# discobox harnesses (switchyard-triage, aperture-deliver). The image is built
-# from pinned upstream commit 49defa3 (rabble.radio scripts/switchyard/compose.yml)
-# and pushed to cr.jgarr.net; it is amd64 only.
+# discobox harnesses (switchyard-triage, aperture-deliver). Upstream publishes
+# no image; .github/workflows/switchyard-image.yml builds it (amd64 + arm64).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,8 +19,6 @@ spec:
         app: switchyard
     spec:
       automountServiceAccountToken: false
-      nodeSelector:
-        kubernetes.io/arch: amd64
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -31,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: switchyard
-          image: cr.jgarr.net/rabble/switchyard-server:49defa3
+          image: ghcr.io/rothgar/switchyard-server:0.4.0
           args:
             - --config
             - /config/switchyard.toml
