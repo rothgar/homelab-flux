@@ -1,0 +1,13 @@
+# linkding stores everything in SQLite, which needs iSCSI (not NFS) for locking.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: linkding-data
+  namespace: linkding
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: synology-iscsi
+  resources:
+    requests:
+      storage: 5Gi

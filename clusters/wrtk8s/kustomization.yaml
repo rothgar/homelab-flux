@@ -24,6 +24,7 @@ resources:
   - kepler
   - kubelet-csr-approver
   - kvmm
+  - linkding
   - lws-system
   - mealie
   - mecatl

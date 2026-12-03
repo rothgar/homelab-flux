@@ -1,0 +1,66 @@
+# Bookmark manager: https://github.com/sissbruecker/linkding
+# Create the first user with:
+#   kubectl -n linkding exec -it deploy/linkding -- python manage.py createsuperuser
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkding
+  namespace: linkding
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: linkding
+  template:
+    metadata:
+      labels:
+        app: linkding
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: linkding
+          # renovate: image=sissbruecker/linkding
+          image: sissbruecker/linkding:1.47.0
+          ports:
+            - name: http
+              containerPort: 9090
+          env:
+            - name: LD_CSRF_TRUSTED_ORIGINS
+              value: https://links.gerbil-dragon.ts.net
+          volumeMounts:
+            - name: data
+              mountPath: /etc/linkding/data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: linkding-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: linkding
+  namespace: linkding
+spec:
+  selector:
+    app: linkding
+  ports:
+    - name: http
+      port: 9090
+      targetPort: http
