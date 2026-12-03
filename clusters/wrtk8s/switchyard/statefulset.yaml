@@ -37,10 +37,19 @@ spec:
                 matchLabels:
                   app: switchyard
         nodeAffinity:
+          # Upstream builds for x86-64-v3 (AVX2) and neoverse-n1 (LSE atomics,
+          # .cargo/config.toml); older CPUs such as the Pi 4s die with SIGILL.
           # The GB10s run inference; keep the router off them.
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
+                  - key: feature.node.kubernetes.io/cpu-cpuid.AVX2
+                    operator: In
+                    values: ["true"]
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/cpu-cpuid.ATOMICS
+                    operator: In
+                    values: ["true"]
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: [spark, sparky]
