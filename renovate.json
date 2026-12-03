@@ -45,6 +45,21 @@
       "description": "Auto-merge minor/patch bumps for stateless leaf apps. Major bumps still require review. Confined to 02:00–06:00 PT so a rollout that goes sideways doesn't land during active use. Needs GitHub Settings → General → 'Allow auto-merge' + branch protection with the kustomize render check as a required gate."
     },
     {
+      "matchDepNames": [
+        "lscr.io/linuxserver/bambustudio",
+        "ghcr.io/hononeko/miru",
+        "alpine/k8s",
+        "ghcr.io/ktijssen/omni-cd",
+        "ghcr.io/playit-cloud/playit-agent"
+      ],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true,
+      "platformAutomerge": true,
+      "automergeSchedule": ["after 2:00am and before 6:00am"],
+      "timezone": "America/Los_Angeles",
+      "description": "Auto-merge minor/patch bumps for bambustudio, miru, alpine/k8s (keda helper job), omni-cd and playit-agent in the 02:00–06:00 PT window. Majors still need review."
+    },
+    {
       "matchDatasources": ["helm"],
       "matchDepNames": ["onedev", "mecak8s"],
       "matchUpdateTypes": ["minor", "patch"],
