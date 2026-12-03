@@ -3,9 +3,8 @@ kind: Kustomization
 namespace: switchyard
 resources:
   - namespace.yaml
-  - pvc.yaml
   - aperture-egress.yaml
-  - deployment.yaml
+  - statefulset.yaml
   - tailscale-ingress.yaml
 configMapGenerator:
   - name: switchyard-config

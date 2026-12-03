@@ -1,0 +1,158 @@
+# NVIDIA-NeMo/Switchyard model router in front of Aperture for the rabble.radio
+# discobox harnesses (switchyard-triage, aperture-deliver). Upstream publishes
+# no image; .github/workflows/switchyard-image.yml builds it (amd64 + arm64).
+#
+# Two replicas for upgrades and node power-offs without downtime:
+#  - Routing state (each conversation's tier) lives in the serving process, so
+#    the Service pins clients by IP. Everything arrives from the one Tailscale
+#    ingress proxy, so one replica serves and the other is a hot standby.
+#  - Each replica appends routing decisions to its own volume
+#    (data-switchyard-N:/data/routing.jsonl).
+#  - Shutdown drains in-flight requests for up to 20 min (qb2 wake-ups hold a
+#    request that long); the PDB keeps one replica up through nodenap drains.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: switchyard
+  namespace: switchyard
+spec:
+  replicas: 2
+  serviceName: switchyard-headless
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: switchyard
+  template:
+    metadata:
+      labels:
+        app: switchyard
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1230
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: switchyard
+        nodeAffinity:
+          # The GB10s run inference; keep the router off them.
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [spark, sparky]
+          # 3d and qb2 are fine but nap (nodenap); prefer always-on nodes.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [3d, qb2]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: switchyard
+          image: ghcr.io/rothgar/switchyard-server:0.4.0
+          args:
+            - --config
+            - /config/switchyard.toml
+            - --routing-log-file
+            - /data/routing.jsonl
+            - --shutdown-timeout
+            - 1200s
+          env:
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: http
+              containerPort: 4000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          lifecycle:
+            # Let the Service drop this endpoint before SIGTERM stops accepting.
+            preStop:
+              sleep:
+                seconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: config
+          configMap:
+            name: switchyard-config
+  volumeClaimTemplates:
+    # iSCSI, not NFS: the container runs as UID 1000, which the Synology NFS
+    # export refuses.
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: synology-iscsi
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: switchyard
+  namespace: switchyard
+spec:
+  selector:
+    app: switchyard
+  sessionAffinity: ClientIP
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: switchyard-headless
+  namespace: switchyard
+spec:
+  clusterIP: None
+  selector:
+    app: switchyard
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: switchyard
+  namespace: switchyard
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: switchyard
