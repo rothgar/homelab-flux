@@ -19,6 +19,15 @@ spec:
         app: switchyard
     spec:
       automountServiceAccountToken: false
+      # Keep off the nodes nodenap powers down (nodenap/config/machines.yaml).
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [3d, qb2, spark, sparky]
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
