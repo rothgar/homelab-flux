@@ -1,6 +1,6 @@
 # Qwen3.8-27B on qb2 (Tenstorrent QuietBox 2, 4x Blackhole) with DFlash2 speculative decoding: the
 # moconnor/qwen3.8-27b-QB2 bundle as built by ~/src/qb2/k8s/qwen38-qb2-dflash/Dockerfile. Same settings as the
-# 2026-11-21 qb2 bench run (results/qb2-wrtk8s/qwen3.8-27b-qb2-dflash): 262,144-token context, 8 sequences,
+# 2026-11-21 qb2 bench run (results/qb2-wrtk8s/qwen3.8-27b-qb2-dflash): 262,144-token context, 8 sequences (16 since 2026-12-03),
 # prefix caching, qwen3_coder tool calls. Bench: 8k-token agent turn 0.9 s to first token, 32k prompt 3.3 s,
 # 1k prompt x 8 users 399 tok/s total.
 #
@@ -53,6 +53,10 @@ spec:
             # Put cached_tokens in each response's usage, so Switchyard's stats show the prefix cache
             # (90% of prompt tokens hit on 2026-12-03, while Switchyard reported 0).
             - --enable-prompt-tokens-details
+            # 16 sequences (the bundle's run.sh sets 8): it ran at its cap of 8 with requests queued on
+            # 2026-12-03, and it now takes the triage loops' routine turns as well as delivery subagents.
+            - --max-num-seqs
+            - "16"
           env:
             # Caches on qb2's model disk, the same paths the bench pod used, so a start reuses the
             # compiled kernels and converted weights (cold build ~17 min, warm start ~5 min).
