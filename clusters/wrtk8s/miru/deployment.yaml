@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: miru
-          image: ghcr.io/hononeko/miru:1.10.0
+          image: ghcr.io/hononeko/miru:1.10.1
           env:
             - name: DB_ENGINE
               value: sqlite
