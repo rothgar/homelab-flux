@@ -1,7 +1,7 @@
 # Qwen3.8-27B on qb2 (Tenstorrent QuietBox 2, 4x Blackhole) with DFlash2 speculative decoding: the
 # moconnor/qwen3.8-27b-QB2 bundle as built by ~/src/qb2/k8s/qwen38-qb2-dflash/Dockerfile. Same settings as the
-# 2026-11-21 qb2 bench run (results/qb2-wrtk8s/qwen3.8-27b-qb2-dflash): 262,144-token context, 8 sequences
-# (10 since 2026-12-03, see the args), prefix caching, qwen3_coder tool calls. Bench: 8k-token agent turn 0.9 s to first token, 32k prompt 3.3 s,
+# 2026-11-21 qb2 bench run (results/qb2-wrtk8s/qwen3.8-27b-qb2-dflash): 262,144-token context, 8 sequences,
+# prefix caching, qwen3_coder tool calls. Bench: 8k-token agent turn 0.9 s to first token, 32k prompt 3.3 s,
 # 1k prompt x 8 users 399 tok/s total.
 #
 # Used by the rabble.radio discobox factory: Claude Code subagents in delivery boxes reach it through
@@ -42,18 +42,7 @@ spec:
       containers:
         - name: vllm
           image: cr.jgarr.net/qb2-bench/qwen38-qb2-dflash:75f94c6c7a7e-3
-          # The image's entrypoint is `bash /opt/bundle/run.sh`, which hard-codes QWEN36_DFLASH_BUCKETS
-          # (twice). Run a copy with that line taken from QB2_DFLASH_BUCKETS; HERE is pinned because
-          # run.sh derives it from its own path.
-          command:
-            - bash
-            - -c
-            - >-
-              sed -e 's|^HERE=.*|HERE=/opt/bundle|'
-              -e 's|^export QWEN36_DFLASH_BUCKETS=.*|export QWEN36_DFLASH_BUCKETS="$QB2_DFLASH_BUCKETS"|'
-              /opt/bundle/run.sh > /tmp/run.sh && exec bash /tmp/run.sh "$@"
-            - run.sh
-          # run.sh builds the vLLM command and appends these (a repeated flag overrides its own).
+          # The image's run.sh builds the vLLM command and appends these.
           args:
             - --host
             - "0.0.0.0"
@@ -64,17 +53,7 @@ spec:
             # Put cached_tokens in each response's usage, so Switchyard's stats show the prefix cache
             # (90% of prompt tokens hit on 2026-12-03, while Switchyard reported 0).
             - --enable-prompt-tokens-details
-            # 10 sequences (the bundle seats 8). DFlash verifies every live request in one 32-row tile,
-            # B users x (K+1) rows, so 10 is the most it seats with drafts on: the 10x3 bucket below
-            # drafts K=2 (8x4 drafts 3). 16 would need T=2, which the fused GDN verify can't build
-            # (vLLM refused --max-num-seqs 16 outright, 2026-12-03). The KV pool stays at
-            # QWEN36_MAX_TOKENS_ALL_USERS=2097152 tokens (run.sh), which peaked at 32% used.
-            - --max-num-seqs
-            - "10"
           env:
-            # The largest bucket must seat --max-num-seqs; the four below it are the bundle's own.
-            - name: QB2_DFLASH_BUCKETS
-              value: 1x8,2x8,4x8,8x4,10x3
             # Caches on qb2's model disk, the same paths the bench pod used, so a start reuses the
             # compiled kernels and converted weights (cold build ~17 min, warm start ~5 min).
             - name: HF_HOME
