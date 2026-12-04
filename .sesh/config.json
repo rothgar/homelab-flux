@@ -1,0 +1,11 @@
+{
+  "copy": [
+    ".claude/settings.local.json",
+    "clusters/*/talos",
+    "clusters/*/talos-sa",
+    "clusters/*/kube",
+    "clusters/*/kube-sa",
+    "clusters/*/omniconfig*"
+  ],
+  "ports": 0
+}
