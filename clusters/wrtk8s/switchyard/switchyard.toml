@@ -38,12 +38,31 @@ timeout_ms = 600000
 
 # Opus since 2026-11-28 (was claude-sonnet-5): the judge prefers efficient,
 # so this tier is only paid for on turns it marks capable.
+# Claude Code tailors its request to the model it thinks it is calling, and it
+# calls this route `switchyard`, a name it doesn't know, so it sends settings
+# Opus 5.5 answers with a 400 (thinking disabled or with a budget, forced
+# tool_choice); every capable call failed over to efficient until 2026-12-03.
+# Drop the caller's thinking and tool_choice, then reinstate adaptive thinking
+# (the only kind Opus 5.5 takes) with an explicit effort (its default is medium).
 [targets.capable]
 id = "claude-opus-5-5"
 llm_client = "aperture"
+reasoning_effort = "high"
+omit_body_fields = ["thinking", "tool_choice"]
+extra_body = { thinking = { type = "adaptive" } }
 
+# The triage, rebase and fix-CI boxes' routine turns run on qb2 since
+# 2026-12-03 (no errors in its first day, against 4 in 177 on flash-next);
+# a cold qb2 makes the first turn wait about 5 minutes for it to wake.
 # The gateway rejects effort "high" for the qwen models (xhigh, medium, low).
 [targets.efficient]
+id = "qwen3.8-27b-qb2"
+llm_client = "qb2"
+reasoning_effort = "medium"
+
+# flash-next on the spark pair: the judge below, and the passthrough route
+# box-watch switches a usage-limited box to.
+[targets.flash]
 id = "qwen3.8-flash-next"
 llm_client = "aperture_chat"
 reasoning_effort = "medium"
@@ -59,9 +78,12 @@ extra_body = { chat_template_kwargs = { enable_thinking = false } }
 
 # What Claude Code asks for as its small/fast model, and what box-watch
 # switches a stuck box to; both pass straight through.
+# Haiku 4.5 takes neither adaptive thinking nor effort; Claude Code sends both
+# to a model name it doesn't know (half its calls failed on 2026-12-03).
 [targets.small]
 id = "claude-haiku-4-5"
 llm_client = "aperture"
+omit_body_fields = ["thinking", "output_config"]
 
 [routes.small]
 id = "switchyard-small"
@@ -71,7 +93,7 @@ target = "small"
 [routes.qwen]
 id = "qwen3.8-flash-next"
 type = "passthrough"
-target = "efficient"
+target = "flash"
 
 # Qwen3.8-27B on qb2 (Tenstorrent; homelab-flux vllm-system/qwen38-27b-qb2.yaml),
 # through Aperture so its use is metered (provider `qwen38-27b-qb2` there, with a

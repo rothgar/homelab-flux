@@ -50,6 +50,9 @@ spec:
             - "8000"
             - --served-model-name
             - qwen3.8-27b-qb2
+            # Put cached_tokens in each response's usage, so Switchyard's stats show the prefix cache
+            # (90% of prompt tokens hit on 2026-12-03, while Switchyard reported 0).
+            - --enable-prompt-tokens-details
           env:
             # Caches on qb2's model disk, the same paths the bench pod used, so a start reuses the
             # compiled kernels and converted weights (cold build ~17 min, warm start ~5 min).
