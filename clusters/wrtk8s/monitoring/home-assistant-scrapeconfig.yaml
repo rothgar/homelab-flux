@@ -2,7 +2,7 @@
 # configuration.yaml, sensors/switches/binary_sensors, metric prefix hass_).
 # Covers every power-metering device HA knows: TP-Link EP25s, Shelly, Meross,
 # Enphase, etc. The long-lived access token lives in 1Password item
-# `monitoring_home-assistant-prometheus`, field `token`.
+# `monitoring_home-assistant-prometheus`, field `credential`.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -18,7 +18,7 @@ spec:
   data:
     - secretKey: token
       remoteRef:
-        key: monitoring_home-assistant-prometheus/token
+        key: monitoring_home-assistant-prometheus/credential
 ---
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: ScrapeConfig
