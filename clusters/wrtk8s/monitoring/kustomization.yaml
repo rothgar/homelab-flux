@@ -21,3 +21,4 @@ resources:
   - shelly-scrapeconfig.yaml
   - shelly-dashboard.yaml
   - home-assistant-scrapeconfig.yaml
+  - ha-plugs-dashboard.yaml
