@@ -20,3 +20,4 @@ resources:
   - shelly-json-exporter.yaml
   - shelly-scrapeconfig.yaml
   - shelly-dashboard.yaml
+  - home-assistant-scrapeconfig.yaml

@@ -1,0 +1,40 @@
+# Scrapes Home Assistant's Prometheus integration (`prometheus:` in HA's
+# configuration.yaml, sensors/switches/binary_sensors, metric prefix hass_).
+# Covers every power-metering device HA knows: TP-Link EP25s, Shelly, Meross,
+# Enphase, etc. The long-lived access token lives in 1Password item
+# `monitoring_home-assistant-prometheus`, field `token`.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: home-assistant-prometheus
+  namespace: monitoring
+spec:
+  refreshInterval: 12h
+  secretStoreRef:
+    name: onepassword
+    kind: ClusterSecretStore
+  target:
+    name: home-assistant-prometheus
+  data:
+    - secretKey: token
+      remoteRef:
+        key: monitoring_home-assistant-prometheus/token
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: home-assistant
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  metricsPath: /api/prometheus
+  scrapeInterval: 30s
+  authorization:
+    type: Bearer
+    credentials:
+      name: home-assistant-prometheus
+      key: token
+  staticConfigs:
+    - targets:
+        - home-assistant.home-assistant.svc.cluster.local:8080
