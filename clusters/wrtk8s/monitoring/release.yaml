@@ -40,6 +40,11 @@ spec:
               targetLabel: nodename
               action: replace
 
+    # kube_pod_nodeselectors lets ServicePodPending skip pods pinned to a napping node.
+    kube-state-metrics:
+      extraArgs:
+        - --metric-opt-in-list=kube_pod_nodeselectors
+
     # Prometheus configuration
     prometheus:
       prometheusSpec:

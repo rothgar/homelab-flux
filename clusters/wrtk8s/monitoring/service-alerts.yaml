@@ -2,8 +2,10 @@
 #
 # Pods on nodes that nodenap has powered off are expected to be down, so:
 #  - ServicePodNotReady only counts pods on Ready nodes.
-#  - ServicePodPending skips DaemonSet pods and the namespaces pinned to a
-#    napping node while that node carries the nodenap taint.
+#  - ServicePodPending skips DaemonSet pods, and while a node carries the
+#    nodenap taint it skips pods bound to that node, pods whose
+#    kubernetes.io/hostname nodeSelector names it, and the namespaces that
+#    select it by label (direwolf-dev on 3d, tt-operator-system on qb2).
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -44,6 +46,17 @@ spec:
             )
             unless on (namespace, pod)
               max by (namespace, pod) (kube_pod_owner{owner_kind=~"DaemonSet|Job"})
+            unless on (namespace, pod) (
+                (
+                    max by (namespace, pod, node) (kube_pod_info{node!=""})
+                  or
+                    max by (namespace, pod, node) (label_replace(
+                      kube_pod_nodeselectors{nodeselector_kubernetes_io_hostname!=""},
+                      "node", "$1", "nodeselector_kubernetes_io_hostname", "(.+)"))
+                )
+                and on (node)
+                  kube_node_spec_taint{key="nodenap.rothgar.github.io/off"}
+            )
             unless on (namespace) (
                 group by (namespace) (label_replace(
                   kube_node_spec_taint{key="nodenap.rothgar.github.io/off", node="3d"},
