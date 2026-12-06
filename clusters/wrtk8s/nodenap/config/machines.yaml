@@ -39,14 +39,14 @@ metadata:
 spec:
   # Tenstorrent box, ~570 W when on.
   powerOn:
-    - http: {method: GET, url: "http://10.1.3.134/rpc/Switch.Set?id=0&on=true"}
+    - http: {method: GET, url: "http://10.1.2.17/rpc/Switch.Set?id=0&on=true"}
   shutdown:
     omni: {credentialsSecretRef: {name: omni}}
   powerCut:
-    http: {method: GET, url: "http://10.1.3.134/rpc/Switch.Set?id=0&on=false"}
+    http: {method: GET, url: "http://10.1.2.17/rpc/Switch.Set?id=0&on=false"}
   powerCutDelay: 30s
   sensor:
-    http: {url: "http://10.1.3.134/rpc/Switch.GetStatus?id=0", field: apower}
+    http: {url: "http://10.1.2.17/rpc/Switch.GetStatus?id=0", field: apower}
   bootTimeout: 10m
   profile: {idleWatts: "120", maxWatts: "1300", offWatts: "0"}
 ---
