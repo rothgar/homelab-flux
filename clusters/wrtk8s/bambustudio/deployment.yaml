@@ -104,10 +104,14 @@ spec:
             # NVENC when a render node advertises it (startup logs show
             # `pixelflux: Render node 1 encodes H264, H265 on nvenc`), so
             # we just name the codec and let pixelflux pick the backend.
-            # Note: Zink (GL → Vulkan) was tried for the 3D viewport but
-            # crashes Bambu's wxWidgets init — viewport stays on software Mesa.
             - name: SELKIES_ENCODER
               value: h264enc
+            # GPU-rendered 3D viewport. The NVIDIA runtime injects its GBM
+            # backend under /usr/local/lib/gbm, outside libgbm's search path;
+            # without it Selkies can't share buffers with the GPU and Xvfb
+            # falls back to llvmpipe (sliced previews pegged ~7 cores).
+            - name: GBM_BACKENDS_PATH
+              value: /usr/local/lib/gbm
             # Cap framerate + bitrate to keep the WebSocket video path from
             # backpressuring over tailnet. Defaults (60 fps, no bitrate cap)
             # were producing ~15-30 Mbps at 1940x1182 which overwhelmed the
