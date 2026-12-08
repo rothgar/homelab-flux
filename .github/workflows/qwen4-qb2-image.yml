@@ -1,0 +1,47 @@
+# Builds images/qwen4-35b-a3b-qb2 (the tt-lab server for qb2, no weights, ~100 MB) as
+# ghcr.io/rothgar/qwen4-35b-a3b-qb2:<REV>, REV being the Dockerfile's pinned Hugging Face revision.
+# Runs on the Renovate PR that bumps REV, so the image exists before the PR (which also bumps the
+# Deployment's tag) merges and Flux rolls it out.
+name: qwen4-qb2-image
+on:
+  push:
+    branches: [main]
+    paths: [images/qwen4-35b-a3b-qb2/**, .github/workflows/qwen4-qb2-image.yml]
+  pull_request:
+    paths: [images/qwen4-35b-a3b-qb2/**, .github/workflows/qwen4-qb2-image.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/rothgar/qwen4-35b-a3b-qb2
+  CONTEXT: images/qwen4-35b-a3b-qb2
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - id: rev
+        run: |
+          rev="$(sed -n 's/^ARG REV=\([0-9a-f]\{40\}\)$/\1/p' "$CONTEXT/Dockerfile")"
+          test -n "$rev"
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        # A fork's PR has no package write; it still builds, without pushing.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CONTEXT }}
+          platforms: linux/amd64
+          push: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          tags: ${{ env.IMAGE }}:${{ steps.rev.outputs.rev }}
+          cache-from: type=gha,scope=qwen4-qb2
+          cache-to: type=gha,mode=max,scope=qwen4-qb2

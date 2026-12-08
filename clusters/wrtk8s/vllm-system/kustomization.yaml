@@ -11,6 +11,8 @@ resources:
   # Qwen3.8-27B on qb2 (Tenstorrent), scaled 0-1 by requests through the KEDA HTTP interceptor.
   - qwen38-27b-qb2.yaml
   - qwen38-27b-qb2-scaler.yaml
+  # Qwen4-35B-A3B on qb2 (tt-lab), staged at 0 replicas until it replaces qwen38-27b-qb2.
+  - qwen4-35b-a3b-qb2.yaml
   - resourceclaimtemplates.yaml
   - lws-kustomization.yaml
   - podmonitor.yaml

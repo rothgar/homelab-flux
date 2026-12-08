@@ -7,7 +7,27 @@
   "kubernetes": {
     "fileMatch": ["clusters/.+\\.yaml$"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "qb2 model bundles: a Hugging Face model repo pinned by commit (images/<model>/Dockerfile ARG REV and the Deployment's image tag), annotated with `# renovate: datasource=git-refs depName=https://huggingface.co/<repo> currentValue=main` on the line above.",
+      "managerFilePatterns": ["/^images/.+/Dockerfile$/", "/^clusters/wrtk8s/vllm-system/.+\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>git-refs) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\n[^\\n]*?(?<currentDigest>[0-9a-f]{40})"
+      ]
+    }
+  ],
   "packageRules": [
+    {
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["git-refs"],
+      "matchDepNames": ["/^https://huggingface\\.co//"],
+      "groupName": "qb2 model bundles",
+      "schedule": ["before 6am on monday"],
+      "timezone": "America/Los_Angeles",
+      "automerge": false,
+      "description": "Weekly PR for qb2 model bundle updates (moconnor pushes several a day). Never automerged: a new revision changes how the factory's local tier behaves, can pin ~43 GB of new weights, and restarts qb2. The PR's qwen4-qb2-image run builds the image before merge."
+    },
     {
       "matchManagers": ["flux", "helm-values", "kubernetes"],
       "automerge": false

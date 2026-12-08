@@ -1,0 +1,127 @@
+# Qwen4-35B-A3B on qb2 (Tenstorrent QuietBox 2, 4x Blackhole): the moconnor/qwen4-35b-a3b-qb2-regen bare-metal
+# tt-lab bundle as built from images/qwen4-35b-a3b-qb2. The candidate to replace qwen38-27b-qb2 as the factory's
+# efficient tier and delivery subagents (DeepSWE 61.8 vs 42.2, Terminal Bench 4.1 21.2 vs 5.6 on Qwen's card).
+#
+# Staged at replicas: 0 (2026-12-08). Both models need all 4 chips, so they can't run together. To switch:
+# scale qwen38-27b-qb2 to 0, set replicas: 1 here, check /v1/models and a tool call, then move
+# qwen38-27b-qb2-scaler.yaml's KEDA target to this Deployment and drop `replicas` (KEDA owns the count), and
+# point Aperture's qb2 provider and Switchyard's qb2 targets at the model name below.
+#
+# The initContainer fetches the weights run.sh pins (~43 GB, sha256-checked, resumable) onto qb2's model disk;
+# warm, it finds them present and exits at once.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qwen4-35b-a3b-qb2
+  namespace: vllm-system
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: qwen4-35b-a3b-qb2
+  template:
+    metadata:
+      labels:
+        app: qwen4-35b-a3b-qb2
+        # No vllm-model label: tt-lab isn't vLLM, and its /metrics (if any) isn't vLLM's.
+    spec:
+      terminationGracePeriodSeconds: 30
+      nodeSelector:
+        kubernetes.io/hostname: qb2
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      resourceClaims:
+        - name: tt
+          resourceClaimTemplateName: tt-4chip
+      initContainers:
+        - name: fetch-weights
+          # renovate: datasource=git-refs depName=https://huggingface.co/moconnor/qwen4-35b-a3b-qb2-regen currentValue=main
+          image: ghcr.io/rothgar/qwen4-35b-a3b-qb2:21338969525438e6ca71851e8e94eab7f4ab6688
+          command: [bash, /opt/bundle/fetch-weights.sh]
+          env:
+            - name: HF_HOME
+              value: /hf
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          volumeMounts:
+            - name: hf
+              mountPath: /hf
+      containers:
+        - name: tt-lab
+          # renovate: datasource=git-refs depName=https://huggingface.co/moconnor/qwen4-35b-a3b-qb2-regen currentValue=main
+          image: ghcr.io/rothgar/qwen4-35b-a3b-qb2:21338969525438e6ca71851e8e94eab7f4ab6688
+          # The image's run.sh builds the tt-lab command (defaults: 8 users, MTP-3, vision) and appends these.
+          # 262,144-token context like qwen38-27b-qb2; the bundle defaults to 1M.
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8000"
+            - --served-model-name
+            - qwen4-35b-a3b-qb2
+            - --context
+            - "262144"
+          env:
+            - name: HF_HOME
+              value: /hf
+          ports:
+            - containerPort: 8000
+              name: http
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            # 10 min; the card reports a ~9 s cold load once the weights are on disk.
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 4
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          resources:
+            claims:
+              - name: tt
+            requests:
+              # tt-lab mmaps the 21.8 GB ple-table-bfp8.bin from the model disk; qb2 has 256 GB.
+              memory: 32Gi
+          volumeMounts:
+            - name: hf
+              mountPath: /hf
+      volumes:
+        - name: hf
+          hostPath:
+            path: /var/mnt/model/qb2-bench/hf
+            type: DirectoryOrCreate
+---
+# In-cluster backend, for the KEDA HTTP interceptor once qwen38-27b-qb2-scaler.yaml targets this model.
+apiVersion: v1
+kind: Service
+metadata:
+  name: qwen4-35b-a3b-qb2-backend
+  namespace: vllm-system
+spec:
+  selector:
+    app: qwen4-35b-a3b-qb2
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
