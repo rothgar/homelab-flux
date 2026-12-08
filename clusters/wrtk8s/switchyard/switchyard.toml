@@ -47,8 +47,14 @@ timeout_ms = 600000
 # claude-opus-5, not 5.5 (2026-12-05): the subscription behind Aperture answers
 # Opus 5.5 with HTTP 429 nearly every time (766 of 769 calls; Switchyard then
 # fails over to efficient), while Opus 5 serves the aperture-design boxes fine.
+# claude-sonnet-5 since 2026-12-08: Opus 5 also got 429 on every composite call
+# (659 of 659), so this tier never answered and the route ran on qb2 alone.
+# Sonnet 5 serves the delivery boxes' passthrough fine; it takes the same
+# adaptive-thinking body, and budget thinking would 400 on it too. The
+# delivery boxes and the manager moved onto this route the same day to put
+# their routine turns on qb2 (owner, weekly limit at 27% after 7.5 hours).
 [targets.capable]
-id = "claude-opus-5"
+id = "claude-sonnet-5"
 llm_client = "aperture"
 reasoning_effort = "high"
 omit_body_fields = ["thinking", "tool_choice"]
