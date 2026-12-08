@@ -9,7 +9,7 @@
 #
 # Renovate bumps REV when the Hugging Face repo's main moves (renovate.json, "qb2 model bundles"); the same PR bumps
 # the Deployment's image tag. A new REV can pin new weights, which the initContainer then downloads on first start.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 ARG REPO=moconnor/qwen4-35b-a3b-qb2-regen
 # renovate: datasource=git-refs depName=https://huggingface.co/moconnor/qwen4-35b-a3b-qb2-regen currentValue=main
 ARG REV=21338969525438e6ca71851e8e94eab7f4ab6688
