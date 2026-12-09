@@ -2,7 +2,9 @@
 # tt-lab bundle as built from images/qwen4-35b-a3b-qb2. The candidate to replace qwen38-27b-qb2 as the factory's
 # efficient tier and delivery subagents (DeepSWE 61.8 vs 42.2, Terminal Bench 4.1 21.2 vs 5.6 on Qwen's card).
 #
-# Staged at replicas: 0 (2026-12-08). Both models need all 4 chips, so they can't run together. To switch:
+# Staged at replicas: 0 (2026-12-08). It needs tt-kmd >= 2.11.0 on qb2: Talos 1.14's tenstorrent extension
+# loads 2.10.0, where tt-lab exits (tried 2026-12-09), so wait for the Talos release with 2.12.0.
+# Both models need all 4 chips, so they can't run together. To switch:
 # scale qwen38-27b-qb2 to 0, set replicas: 1 here, check /v1/models and a tool call, then move
 # qwen38-27b-qb2-scaler.yaml's KEDA target to this Deployment and drop `replicas` (KEDA owns the count), and
 # point Aperture's qb2 provider and Switchyard's qb2 targets at the model name below.
