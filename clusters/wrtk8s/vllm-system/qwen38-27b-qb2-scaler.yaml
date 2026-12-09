@@ -45,13 +45,11 @@ spec:
     - qwen38-27b-qb2:8000
     - qwen38-27b-qb2.gerbil-dragon.ts.net
     - qwen38-27b-qb2.gerbil-dragon.ts.net:8000
-  # qwen4-35b-a3b-qb2 on trial since 2026-12-09 (qwen4-35b-a3b-qb2.yaml); the hostnames above stay, so
-  # clients only change the model name they ask for.
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: qwen4-35b-a3b-qb2
-    service: qwen4-35b-a3b-qb2-backend
+    name: qwen38-27b-qb2
+    service: qwen38-27b-qb2-backend
     port: 8000
   replicas:
     min: 0
