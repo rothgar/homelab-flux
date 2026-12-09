@@ -1,9 +1,0 @@
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: stacklok
-  namespace: mecatl
-spec:
-  interval: 1h
-  type: oci
-  url: oci://ghcr.io/stacklok/mecatl/charts

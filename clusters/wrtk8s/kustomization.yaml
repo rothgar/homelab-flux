@@ -27,7 +27,6 @@ resources:
   - linkding
   - lws-system
   - mealie
-  - mecatl
   - metallb
   - metube
   - metrics-server

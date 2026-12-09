@@ -81,7 +81,7 @@
     },
     {
       "matchDatasources": ["helm"],
-      "matchDepNames": ["onedev", "mecak8s"],
+      "matchDepNames": ["onedev"],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "platformAutomerge": true,
