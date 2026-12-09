@@ -67,6 +67,10 @@ spec:
           env:
             - name: HF_HOME
               value: /hf
+            # Talos 1.14's tenstorrent extension loads tt-kmd 2.10.0 (siderolabs/pkgs release-1.14 pin);
+            # tt-lab wants 2.11.0 unless told the host is idle, which qb2 is (one model at a time).
+            - name: TT_LAB_LEGACY_KMD
+              value: "1"
           ports:
             - containerPort: 8000
               name: http
