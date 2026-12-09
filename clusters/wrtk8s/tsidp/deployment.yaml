@@ -5,7 +5,7 @@
 # from the mounted PVC. Serves OIDC at https://tsidp.gerbil-dragon.ts.net
 # with a tailnet-issued TLS cert (auto-renewed).
 #
-# Consumers (mecatl, headlamp, ...) point their `oidc.issuer` at that
+# Consumers (headlamp, ...) point their `oidc.issuer` at that
 # URL. The tailnet's ACL determines who can reach tsidp.
 apiVersion: apps/v1
 kind: Deployment
@@ -61,8 +61,7 @@ spec:
               value: /data
             - name: TS_HOSTNAME
               value: tsidp
-            # OAuth token exchange for MCP + agent flows (mecatl needs
-            # this if we ever add MCP servers behind tsidp).
+            # OAuth token exchange for MCP + agent flows.
             - name: TSIDP_ENABLE_STS
               value: "1"
             - name: TS_AUTHKEY
