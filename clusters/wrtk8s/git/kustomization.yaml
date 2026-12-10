@@ -3,7 +3,3 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - mailwip-smtp.yaml
-  - source.yaml
-  - values-configmap.yaml
-  - release.yaml
-  - ingress.yaml
