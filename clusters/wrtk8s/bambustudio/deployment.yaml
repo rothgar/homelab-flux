@@ -107,11 +107,12 @@ spec:
             - name: SELKIES_ENCODER
               value: h264enc
             # GPU-rendered 3D viewport. The NVIDIA runtime injects its GBM
-            # backend under /usr/local/lib/gbm, outside libgbm's search path;
-            # without it Selkies can't share buffers with the GPU and Xvfb
-            # falls back to llvmpipe (sliced previews pegged ~7 cores).
+            # backend outside libgbm's search path, under /usr/local/lib/gbm
+            # or /usr/lib/gbm depending on the boot; without it Selkies can't
+            # share buffers with the GPU and Xvfb falls back to llvmpipe
+            # (sliced previews pegged ~7 cores).
             - name: GBM_BACKENDS_PATH
-              value: /usr/local/lib/gbm
+              value: /usr/local/lib/gbm:/usr/lib/gbm
             # Cap framerate + bitrate to keep the WebSocket video path from
             # backpressuring over tailnet. Defaults (60 fps, no bitrate cap)
             # were producing ~15-30 Mbps at 1940x1182 which overwhelmed the
