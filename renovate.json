@@ -81,7 +81,7 @@
     },
     {
       "matchDatasources": ["helm"],
-      "matchDepNames": ["onedev"],
+      "matchDepNames": ["forgejo"],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "platformAutomerge": true,

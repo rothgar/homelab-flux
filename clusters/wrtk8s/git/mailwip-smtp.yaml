@@ -1,10 +1,4 @@
-# Mailwip SMTP credentials for onedev (runs in the `git` namespace).
-#
-# Onedev stores SMTP config in its Postgres DB, not on disk — the helm
-# chart and image both lack a file-based knob. After this Secret syncs,
-# configure the mail service manually at:
-#     https://git.jgarr.net/~administration/mail-service
-# using: kubectl -n git get secret mailwip-smtp -o yaml
+# Mailwip SMTP credentials for forgejo (wired in via additionalConfigFromEnvs).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

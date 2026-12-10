@@ -3,3 +3,8 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - mailwip-smtp.yaml
+  - runner-secrets.yaml
+  - source.yaml
+  - release.yaml
+  - ingress.yaml
+  - runners.yaml

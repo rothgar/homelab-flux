@@ -1,0 +1,223 @@
+# Forgejo Actions runners. Each pod runs forgejo-runner plus its own
+# dockerd (privileged dind native sidecar); job containers run inside that
+# dockerd and get its socket mounted, so `docker build/push` works in jobs.
+# Registration is offline: see runner-secrets.yaml and the registrar
+# sidecar in release.yaml. The uuid is the hex of the secret's 16-char
+# identifier prefix.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-runner
+  namespace: git
+data:
+  amd64.yaml: |
+    log:
+      level: info
+    runner:
+      capacity: 2
+      timeout: 3h
+    server:
+      connections:
+        forgejo:
+          url: https://git.jgarr.net/
+          uuid: 66306539-6136-3461-3030-303030303031
+          token_url: file:/secrets/password
+          labels:
+            - wrtk8s-amd64:docker://ghcr.io/catthehacker/ubuntu:act-24.04
+            - ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-24.04
+            - docker:docker://ghcr.io/catthehacker/ubuntu:act-24.04
+    container:
+      docker_host: unix:///run/dind/docker.sock
+  arm64.yaml: |
+    log:
+      level: info
+    runner:
+      capacity: 2
+      timeout: 3h
+    server:
+      connections:
+        forgejo:
+          url: https://git.jgarr.net/
+          uuid: 66306539-6136-3461-3030-303030303032
+          token_url: file:/secrets/password
+          labels:
+            - wrtk8s-arm64:docker://ghcr.io/catthehacker/ubuntu:act-24.04
+            - ubuntu-latest-arm64:docker://ghcr.io/catthehacker/ubuntu:act-24.04
+    container:
+      docker_host: unix:///run/dind/docker.sock
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-runner-amd64
+  namespace: git
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: forgejo-runner
+      arch: amd64
+  template:
+    metadata:
+      labels:
+        app: forgejo-runner
+        arch: amd64
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      initContainers:
+        - name: dind
+          image: docker.io/library/docker:29-dind
+          restartPolicy: Always
+          args:
+            - --host=unix:///run/dind/docker.sock
+            - --group=1000
+          env:
+            - name: DOCKER_TLS_CERTDIR
+              value: ""
+          securityContext:
+            privileged: true
+          startupProbe:
+            exec:
+              command: [docker, -H, unix:///run/dind/docker.sock, info]
+            periodSeconds: 2
+            failureThreshold: 60
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - name: dind-sock
+              mountPath: /run/dind
+            - name: dind-data
+              mountPath: /var/lib/docker
+      containers:
+        - name: runner
+          image: data.forgejo.org/forgejo/runner:13.3.0
+          command: [forgejo-runner, daemon, --config, /etc/runner/amd64.yaml]
+          workingDir: /data
+          env:
+            - name: DOCKER_HOST
+              value: unix:///run/dind/docker.sock
+            - name: HOME
+              value: /data
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/runner
+            - name: token
+              mountPath: /secrets
+              readOnly: true
+            - name: dind-sock
+              mountPath: /run/dind
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: forgejo-runner
+        - name: token
+          secret:
+            secretName: runner-amd64
+        - name: dind-sock
+          emptyDir: {}
+        - name: dind-data
+          emptyDir: {}
+        - name: data
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-runner-arm64
+  namespace: git
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: forgejo-runner
+      arch: arm64
+  template:
+    metadata:
+      labels:
+        app: forgejo-runner
+        arch: arm64
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: arm64
+      initContainers:
+        - name: dind
+          image: docker.io/library/docker:29-dind
+          restartPolicy: Always
+          args:
+            - --host=unix:///run/dind/docker.sock
+            - --group=1000
+          env:
+            - name: DOCKER_TLS_CERTDIR
+              value: ""
+          securityContext:
+            privileged: true
+          startupProbe:
+            exec:
+              command: [docker, -H, unix:///run/dind/docker.sock, info]
+            periodSeconds: 2
+            failureThreshold: 60
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - name: dind-sock
+              mountPath: /run/dind
+            - name: dind-data
+              mountPath: /var/lib/docker
+      containers:
+        - name: runner
+          image: data.forgejo.org/forgejo/runner:13.3.0
+          command: [forgejo-runner, daemon, --config, /etc/runner/arm64.yaml]
+          workingDir: /data
+          env:
+            - name: DOCKER_HOST
+              value: unix:///run/dind/docker.sock
+            - name: HOME
+              value: /data
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/runner
+            - name: token
+              mountPath: /secrets
+              readOnly: true
+            - name: dind-sock
+              mountPath: /run/dind
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: forgejo-runner
+        - name: token
+          secret:
+            secretName: runner-arm64
+        - name: dind-sock
+          emptyDir: {}
+        - name: dind-data
+          emptyDir: {}
+        - name: data
+          emptyDir: {}

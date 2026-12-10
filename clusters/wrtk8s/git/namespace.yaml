@@ -2,3 +2,6 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: git
+  labels:
+    # forgejo-runner pods run a privileged docker:dind sidecar.
+    pod-security.kubernetes.io/enforce: privileged
