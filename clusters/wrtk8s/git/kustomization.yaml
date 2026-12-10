@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - mailwip-smtp.yaml
+  - oidc-secret.yaml
   - runner-secrets.yaml
   - source.yaml
   - release.yaml

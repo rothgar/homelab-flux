@@ -21,6 +21,12 @@ spec:
     image:
       tag: "17.0.2"
 
+    # Pods reach tsidp through the pinned egress Service (romm/tsidp-egress.yaml).
+    global:
+      hostAliases:
+        - ip: 10.96.200.43
+          hostnames: [tsidp.gerbil-dragon.ts.net]
+
     # SQLite lives on the PVC; iSCSI rather than NFS because SQLite
     # locking on the Synology NFS export is unusable.
     persistence:
@@ -67,6 +73,13 @@ spec:
           SQLITE_JOURNAL_MODE: WAL
         service:
           DISABLE_REGISTRATION: true
+        # Tailscale login via tsidp. No auto-registration: on first tsidp
+        # login Forgejo asks for the existing local password once to link
+        # the accounts; tailnet users without an account get nothing.
+        oauth2_client:
+          ENABLE_AUTO_REGISTRATION: false
+          ACCOUNT_LINKING: login
+          OPENID_CONNECT_SCOPES: email profile
         actions:
           ENABLED: true
           DEFAULT_ACTIONS_URL: https://data.forgejo.org
@@ -77,6 +90,12 @@ spec:
           SMTP_PORT: 587
           USER: noreply@jgarr.net
           FROM: noreply@jgarr.net
+
+      oauth:
+        - name: tsidp
+          provider: openidConnect
+          existingSecret: forgejo-oidc
+          autoDiscoverUrl: https://tsidp.gerbil-dragon.ts.net/.well-known/openid-configuration
 
       additionalConfigFromEnvs:
         - name: FORGEJO__mailer__PASSWD
