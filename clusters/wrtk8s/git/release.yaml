@@ -17,6 +17,10 @@ spec:
     remediation:
       retries: 3
   values:
+    # Track the latest stable line, not the chart's LTS default.
+    image:
+      tag: "17.0.2"
+
     # SQLite lives on the PVC; iSCSI rather than NFS because SQLite
     # locking on the Synology NFS export is unusable.
     persistence:
@@ -85,7 +89,7 @@ spec:
     # `actions register` is idempotent, so it simply re-runs on every start.
     extraContainers:
       - name: runner-registrar
-        image: code.forgejo.org/forgejo/forgejo:15.0.12-rootless
+        image: code.forgejo.org/forgejo/forgejo:17.0.2-rootless
         command:
           - sh
           - -c
