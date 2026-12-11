@@ -1,0 +1,11 @@
+# In-cluster resolver for tailnet names (git.gerbil-dragon.ts.net and other
+# Tailscale Ingresses and egress Services). CoreDNS forwards the tailnet
+# domain here (flannel/coredns-corefile.yaml), so the clusterIP is pinned.
+apiVersion: tailscale.com/v1alpha1
+kind: DNSConfig
+metadata:
+  name: ts-dns
+spec:
+  nameserver:
+    service:
+      clusterIP: 10.96.100.53
