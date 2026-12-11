@@ -166,7 +166,7 @@ spec:
         name: forgejo-keda
 ---
 # Token for the scaler's job queue lookups (jobs in repos the token's user
-# owns). 1Password item forgejo_keda, field token: a Forgejo access token
+# owns). 1Password item git_forgejo-keda, field token: a Forgejo access token
 # with read:user and read:repository scopes.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -183,7 +183,7 @@ spec:
   data:
     - secretKey: token
       remoteRef:
-        key: forgejo_keda/token
+        key: git_forgejo-keda/token
 ---
 apiVersion: keda.sh/v1alpha1
 kind: TriggerAuthentication
