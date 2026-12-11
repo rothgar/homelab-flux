@@ -62,8 +62,11 @@ spec:
       config:
         APP_NAME: git.jgarr.net
         server:
-          DOMAIN: git.jgarr.net
-          ROOT_URL: https://git.jgarr.net/
+          # The tailnet name is canonical so Tailscale login works off-LAN.
+          # git.jgarr.net (LAN only) still serves the runners, HTTPS clones
+          # and SSH; ingress.yaml redirects its login pages here.
+          DOMAIN: git.gerbil-dragon.ts.net
+          ROOT_URL: https://git.gerbil-dragon.ts.net/
           SSH_DOMAIN: git.jgarr.net
           SSH_PORT: 22
           SSH_LISTEN_PORT: 2222

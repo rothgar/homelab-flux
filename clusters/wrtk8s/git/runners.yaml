@@ -28,6 +28,8 @@ data:
             - docker:docker://ghcr.io/catthehacker/ubuntu:act-24.04
     container:
       docker_host: unix:///run/dind/docker.sock
+      # Checkouts use ROOT_URL; see tailnet-egress.yaml.
+      options: --add-host=git.gerbil-dragon.ts.net:10.96.200.44
   arm64.yaml: |
     log:
       level: info
@@ -45,6 +47,8 @@ data:
             - ubuntu-latest-arm64:docker://ghcr.io/catthehacker/ubuntu:act-24.04
     container:
       docker_host: unix:///run/dind/docker.sock
+      # Checkouts use ROOT_URL; see tailnet-egress.yaml.
+      options: --add-host=git.gerbil-dragon.ts.net:10.96.200.44
 ---
 # amd64 jobs run on demand: KEDA starts one pod per queued job and the pod
 # exits after it. The 8Gi request keeps a job off nodes too small for it

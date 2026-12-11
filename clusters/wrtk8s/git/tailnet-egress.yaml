@@ -1,0 +1,32 @@
+---
+# Job containers clone from ROOT_URL (git.gerbil-dragon.ts.net), which pods
+# can't resolve. Same pattern as romm/tsidp-egress.yaml: a tailscale egress
+# plus a ClusterIP pinned in front of its proxy pod; runners.yaml adds a
+# matching --add-host to job containers.
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo-tailnet
+  namespace: git
+  annotations:
+    tailscale.com/tailnet-fqdn: git.gerbil-dragon.ts.net
+spec:
+  externalName: unused  # tailscale operator rewrites this
+  type: ExternalName
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-forgejo-tailnet-egress
+  namespace: tailscale
+spec:
+  clusterIP: 10.96.200.44
+  selector:
+    tailscale.com/managed: "true"
+    tailscale.com/parent-resource: forgejo-tailnet
+    tailscale.com/parent-resource-ns: git
+    tailscale.com/parent-resource-type: svc
+  ports:
+    - name: https
+      port: 443
+      targetPort: 443
