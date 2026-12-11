@@ -105,6 +105,8 @@ spec:
               key: SMTP_PASSWORD
 
     # Registers the k8s runners (runners.yaml) with their shared secrets.
+    # The labels must match runners.yaml's: Forgejo only shows the ones
+    # given at registration, and routes jobs by those.
     # `actions register` is idempotent, so it simply re-runs on every start.
     extraContainers:
       - name: runner-registrar
@@ -115,8 +117,8 @@ spec:
           - |
             set -e
             until wget -q -O /dev/null http://localhost:3000/api/healthz; do sleep 5; done
-            forgejo forgejo-cli actions register --name wrtk8s-amd64 --secret "$(cat /runner-amd64/password)"
-            forgejo forgejo-cli actions register --name wrtk8s-arm64 --secret "$(cat /runner-arm64/password)"
+            forgejo forgejo-cli actions register --name wrtk8s-amd64 --secret "$(cat /runner-amd64/password)" --labels wrtk8s-amd64,ubuntu-latest,docker
+            forgejo forgejo-cli actions register --name wrtk8s-arm64 --secret "$(cat /runner-arm64/password)" --labels wrtk8s-arm64,ubuntu-latest-arm64
             exec sleep infinity
         env:
           - name: GITEA_APP_INI

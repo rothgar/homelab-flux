@@ -67,6 +67,14 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/arch: amd64
+      # Keep CI load off the control plane.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       initContainers:
         - name: dind
           image: docker.io/library/docker:29-dind
@@ -155,6 +163,14 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/arch: arm64
+      # Keep CI load off the control plane.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       initContainers:
         - name: dind
           image: docker.io/library/docker:29-dind
