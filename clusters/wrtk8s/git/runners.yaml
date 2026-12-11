@@ -14,7 +14,7 @@ data:
     log:
       level: info
     runner:
-      capacity: 2
+      capacity: 1
       timeout: 3h
     server:
       connections:
@@ -46,101 +46,155 @@ data:
     container:
       docker_host: unix:///run/dind/docker.sock
 ---
-apiVersion: apps/v1
-kind: Deployment
+# amd64 jobs run on demand: KEDA starts one pod per queued job and the pod
+# exits after it. The 8Gi request keeps a job off nodes too small for it
+# (iota OOM-killed a shared runner); a pod nothing running can fit stays
+# Pending, and nodenap powers on a machine for it.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
 metadata:
   name: forgejo-runner-amd64
   namespace: git
 spec:
-  replicas: 1
-  strategy:
-    type: Recreate
-  selector:
-    matchLabels:
-      app: forgejo-runner
-      arch: amd64
-  template:
-    metadata:
-      labels:
-        app: forgejo-runner
-        arch: amd64
-    spec:
-      nodeSelector:
-        kubernetes.io/arch: amd64
-      # Keep CI load off the control plane.
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: node-role.kubernetes.io/control-plane
-                    operator: DoesNotExist
-      initContainers:
-        - name: dind
-          image: docker.io/library/docker:29-dind
-          restartPolicy: Always
-          args:
-            - --host=unix:///run/dind/docker.sock
-            - --group=1000
-          env:
-            - name: DOCKER_TLS_CERTDIR
-              value: ""
-          securityContext:
-            privileged: true
-          startupProbe:
-            exec:
-              command: [docker, -H, unix:///run/dind/docker.sock, info]
-            periodSeconds: 2
-            failureThreshold: 60
-          resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-          volumeMounts:
-            - name: dind-sock
-              mountPath: /run/dind
-            - name: dind-data
-              mountPath: /var/lib/docker
-      containers:
-        - name: runner
-          image: data.forgejo.org/forgejo/runner:13.3.0
-          command: [forgejo-runner, daemon, --config, /etc/runner/amd64.yaml]
-          workingDir: /data
-          env:
-            - name: DOCKER_HOST
-              value: unix:///run/dind/docker.sock
-            - name: HOME
-              value: /data
-          securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-          volumeMounts:
-            - name: config
-              mountPath: /etc/runner
-            - name: token
-              mountPath: /secrets
-              readOnly: true
-            - name: dind-sock
-              mountPath: /run/dind
-            - name: data
-              mountPath: /data
-      volumes:
-        - name: config
-          configMap:
-            name: forgejo-runner
-        - name: token
-          secret:
-            secretName: runner-amd64
-        - name: dind-sock
-          emptyDir: {}
-        - name: dind-data
-          emptyDir: {}
-        - name: data
-          emptyDir: {}
+  pollingInterval: 30
+  minReplicaCount: 0
+  maxReplicaCount: 4
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTargetRef:
+    backoffLimit: 0
+    # Covers a cold machine's boot plus the runner's 3h job timeout.
+    activeDeadlineSeconds: 12600
+    template:
+      metadata:
+        labels:
+          app: forgejo-runner
+          arch: amd64
+        annotations:
+          # nodenap drains lightly loaded machines; never mid-job.
+          cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+      spec:
+        restartPolicy: Never
+        nodeSelector:
+          kubernetes.io/arch: amd64
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+        initContainers:
+          - name: dind
+            image: docker.io/library/docker:29-dind
+            restartPolicy: Always
+            args:
+              - --host=unix:///run/dind/docker.sock
+              - --group=1000
+            env:
+              - name: DOCKER_TLS_CERTDIR
+                value: ""
+            securityContext:
+              privileged: true
+            startupProbe:
+              exec:
+                command: [docker, -H, unix:///run/dind/docker.sock, info]
+              periodSeconds: 2
+              failureThreshold: 60
+            # Job containers run inside this dockerd, so it carries the
+            # job's memory.
+            resources:
+              requests:
+                cpu: "2"
+                memory: 8Gi
+              limits:
+                memory: 8Gi
+            volumeMounts:
+              - name: dind-sock
+                mountPath: /run/dind
+              - name: dind-data
+                mountPath: /var/lib/docker
+        containers:
+          - name: runner
+            image: data.forgejo.org/forgejo/runner:13.3.0
+            # No --wait: a pod that lost the race for its job exits instead
+            # of holding a machine on.
+            command: [forgejo-runner, one-job, --config, /etc/runner/amd64.yaml]
+            workingDir: /data
+            env:
+              - name: DOCKER_HOST
+                value: unix:///run/dind/docker.sock
+              - name: HOME
+                value: /data
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+            volumeMounts:
+              - name: config
+                mountPath: /etc/runner
+              - name: token
+                mountPath: /secrets
+                readOnly: true
+              - name: dind-sock
+                mountPath: /run/dind
+              - name: data
+                mountPath: /data
+        volumes:
+          - name: config
+            configMap:
+              name: forgejo-runner
+          - name: token
+            secret:
+              secretName: runner-amd64
+          - name: dind-sock
+            emptyDir: {}
+          - name: dind-data
+            emptyDir: {}
+          - name: data
+            emptyDir: {}
+  triggers:
+    - type: forgejo-runner
+      metadata:
+        address: https://git.jgarr.net
+        # Must match the amd64 labels in the ConfigMap above.
+        labels: wrtk8s-amd64,ubuntu-latest,docker
+      authenticationRef:
+        name: forgejo-keda
+---
+# Token for the scaler's job queue lookups (jobs in repos the token's user
+# owns). 1Password item forgejo_keda, field token: a Forgejo access token
+# with read:user and read:repository scopes.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: forgejo-keda
+  namespace: git
+spec:
+  refreshInterval: 12h
+  secretStoreRef:
+    name: onepassword
+    kind: ClusterSecretStore
+  target:
+    name: forgejo-keda
+  data:
+    - secretKey: token
+      remoteRef:
+        key: forgejo_keda/token
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: forgejo-keda
+  namespace: git
+spec:
+  secretTargetRef:
+    - parameter: token
+      name: forgejo-keda
+      key: token
 ---
 apiVersion: apps/v1
 kind: Deployment
