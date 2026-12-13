@@ -22,7 +22,7 @@ spec:
       containers:
         - name: gotify
           # renovate: image=ghcr.io/gotify/server
-          image: ghcr.io/gotify/server:3.1.1
+          image: ghcr.io/gotify/server:3.2.0
           ports:
             - name: http
               containerPort: 80
