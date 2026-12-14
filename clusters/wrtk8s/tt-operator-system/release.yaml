@@ -2,8 +2,11 @@
 # tenstorrent.com DeviceClass) + telemetry. Everything runs only on nodes labeled
 # tenstorrent.com/has-tt=true (node-feature-discovery/tenstorrent-rule.yaml), today just qb2.
 #
-# Off: the chart's own NFD (gpu-operator already runs one), tt-k8s-driver-manager (Talos ships tt-kmd as the
-# siderolabs/tenstorrent extension, so there's nothing to build), jobset and kubepmix (multi-node training only).
+# Off: the chart's own NFD (gpu-operator already runs one), jobset and kubepmix (multi-node training only).
+#
+# tt-k8s-driver-manager is on only for firmware: it installs the TenstorrentFirmwarePolicy CRD and a controller that
+# flashes cards through a per-node Job (see firmware-policy.yaml). Talos ships tt-kmd as the siderolabs/tenstorrent
+# extension, so never apply a TenstorrentDriverPolicy here: the controller does nothing for drivers without one.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -24,7 +27,10 @@ spec:
       retries: 3
   values:
     node-feature-discovery: { enabled: false }
-    tt-k8s-driver-manager: { enabled: false }
+    tt-k8s-driver-manager:
+      enabled: true
+      controller:
+        nodeSelector: { kubernetes.io/arch: amd64 }   # keep it off the Pis
     jobset: { enabled: false }
     kubepmix: { enabled: false }
     tt-fabric-manager:
@@ -66,3 +72,4 @@ spec:
                 value: 10.96.0.53
   upgrade:
     disableWait: true
+    crds: CreateReplace   # the driver manager's CRDs arrive on an upgrade, which skips crds/ by default
