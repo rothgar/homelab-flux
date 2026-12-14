@@ -4,13 +4,13 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: nvidia-gpu-exporter
-  namespace: nvidia-gpu-exporter
+  namespace: nvidia-system
 ---
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: nvidia-gpu-exporter
-  namespace: nvidia-gpu-exporter
+  namespace: nvidia-system
   labels:
     app.kubernetes.io/name: nvidia-gpu-exporter
 spec:
@@ -23,7 +23,9 @@ spec:
         app.kubernetes.io/name: nvidia-gpu-exporter
       annotations:
         # Talos 1.15 has no nvidia runtime: the gpu-operator's NRI plugin injects
-        # every GPU plus NVML through CDI, as it does for its own GFD pods.
+        # every GPU plus NVML through CDI, as it does for its own GFD pods. It
+        # only honors this annotation in the operator's namespace, which is why
+        # the exporter lives in nvidia-system.
         nvidia.cdi.k8s.io/container.exporter: management.nvidia.com/gpu=all
     spec:
       serviceAccountName: nvidia-gpu-exporter
@@ -78,7 +80,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: nvidia-gpu-exporter
-  namespace: nvidia-gpu-exporter
+  namespace: nvidia-system
   labels:
     app.kubernetes.io/name: nvidia-gpu-exporter
 spec:
@@ -94,7 +96,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: nvidia-gpu-exporter
-  namespace: nvidia-gpu-exporter
+  namespace: nvidia-system
   labels:
     app.kubernetes.io/name: nvidia-gpu-exporter
     release: kube-prometheus-stack
