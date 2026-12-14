@@ -7,6 +7,13 @@ spec:
     storage: 1Ti
   accessModes:
     - ReadWriteMany
+  # Must match plex-pictures (plex/nfs-volumes.yaml): both mount this export on
+  # mini, and the kernel refuses a second mount of it with different options.
+  mountOptions:
+    - nfsvers=4.1
+    - hard
+    - noatime
+    - nodiratime
   nfs:
     server: 10.1.1.4
     path: /volume1/pictures
