@@ -47,7 +47,7 @@ The operator, proxy and wolf-agent are built from the fork at
 - The `egl-glvnd-nvidia` ConfigMap supplies `10_nvidia.json`. The DRA driver
   doesn't inject it the way the classic toolkit does, so EGL fell back to Mesa
   and failed.
-- All pods use `runtimeClassName: nvidia`. App pods also set
+- Pods get the GPU through CDI (no RuntimeClass since Talos 1.15). App pods also set
   `GBM_BACKENDS_PATH=/usr/lib/gbm` and `NVIDIA_DRIVER_CAPABILITIES=all`.
 
 ### Node: 3d

@@ -16,10 +16,57 @@ spec:
   values:
     driver:
       enabled: false
+    # Talos 1.15 dropped the `nvidia` containerd runtime: the operator installs the
+    # NVIDIA Container Toolkit under /var/lib/nvidia and hooks it into containerd
+    # through NRI, and pods get GPUs through CDI with no runtimeClassName.
+    # https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/hardware-and-drivers/nvidia-gpu
     toolkit:
-      enabled: false
+      enabled: true
+      installDir: /var/lib/nvidia
+    cdi:
+      enabled: true
+      nriPluginEnabled: true
+    # The operator's device plugin replaces the standalone nvidia-device-plugin
+    # chart (which ran under the nvidia runtime class). Same time-slicing config;
+    # no node has an nvidia.com/device-plugin.config label, so all use `default`.
     devicePlugin:
-      enabled: false
+      enabled: true
+      config:
+        create: true
+        name: device-plugin-config
+        default: default
+        data:
+          default: |-
+            version: v1
+            sharing:
+              timeSlicing:
+                resources:
+                  - name: nvidia.com/gpu
+                    replicas: 2
+          mini: |-
+            version: v1
+            sharing:
+              timeSlicing:
+                resources:
+                  - name: nvidia.com/gpu
+                    replicas: 4
+          spark: |-
+            version: v1
+            sharing:
+              timeSlicing:
+                resources:
+                  - name: nvidia.com/gpu
+                    replicas: 2
+          # 3d is the Wolf gaming node: no time-slicing so a Moonlight session
+          # gets the whole RTX 3060 (applies once 3d is labeled
+          # nvidia.com/device-plugin.config=3d).
+          "3d": |-
+            version: v1
+            sharing:
+              timeSlicing:
+                resources:
+                  - name: nvidia.com/gpu
+                    replicas: 1
     hostPaths:
       driverInstallDir: /usr/local
     dcgmExporter:

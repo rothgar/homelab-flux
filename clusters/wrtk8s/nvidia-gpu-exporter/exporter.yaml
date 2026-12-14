@@ -23,7 +23,6 @@ spec:
         app.kubernetes.io/name: nvidia-gpu-exporter
     spec:
       serviceAccountName: nvidia-gpu-exporter
-      runtimeClassName: nvidia
       nodeSelector:
         nvidia.com/gpu.present: "true"
       tolerations:

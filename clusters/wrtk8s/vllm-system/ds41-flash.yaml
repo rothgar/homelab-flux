@@ -42,7 +42,6 @@ spec:
         vllm-model: "true"
     spec:
       terminationGracePeriodSeconds: 30
-      runtimeClassName: nvidia
       # jgarr.net wildcard DNS resolves to the WAN IP (unreachable
       # from pods). Pin pulsys HF cache to its MetalLB IP directly.
       # huggingface.co is NOT aliased — this model repo isn't on the

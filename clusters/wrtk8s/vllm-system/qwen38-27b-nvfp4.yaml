@@ -29,7 +29,6 @@ spec:
         vllm-model: "true"
     spec:
       terminationGracePeriodSeconds: 15
-      runtimeClassName: nvidia
       hostAliases:
         - ip: 10.1.1.164
           hostnames: [hf.jgarr.net]

@@ -30,7 +30,6 @@ spec:
         vllm-model: "true"
     spec:
       terminationGracePeriodSeconds: 15
-      runtimeClassName: nvidia
       # Cluster DNS resolves *.jgarr.net → WAN wildcard, unreachable
       # from pods. Pin the pulsys HF cache to its MetalLB IP directly.
       hostAliases:

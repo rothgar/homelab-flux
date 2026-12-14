@@ -27,7 +27,6 @@ spec:
         vllm-model: "true"
     spec:
       terminationGracePeriodSeconds: 15
-      runtimeClassName: nvidia
       tolerations:
         - key: nvidia.com/gpu
           operator: Exists

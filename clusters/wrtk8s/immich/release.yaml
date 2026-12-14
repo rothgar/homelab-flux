@@ -85,7 +85,6 @@ spec:
                 limits:
                   nvidia.com/gpu: 1
           pod:
-            runtimeClassName: nvidia
             # GFD emits gpu.present; the bare nvidia.com/gpu=true label never
             # existed. amd64 + GPU = mini (RTX 2060, time-sliced).
             nodeSelector:

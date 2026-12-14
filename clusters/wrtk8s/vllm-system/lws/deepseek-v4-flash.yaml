@@ -30,7 +30,6 @@ spec:
           app.kubernetes.io/component: leader
           vllm-model: "true"
       spec:
-        runtimeClassName: nvidia
         # NCCL_IB_HCA below is per node, so each rank stays on its node; a swap would also lose the weight cache
         nodeSelector:
           kubernetes.io/hostname: spark
@@ -218,7 +217,6 @@ spec:
           app.kubernetes.io/component: worker
           vllm-model: "true"
       spec:
-        runtimeClassName: nvidia
         nodeSelector:
           kubernetes.io/hostname: sparky
         tolerations:

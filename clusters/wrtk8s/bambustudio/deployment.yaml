@@ -15,7 +15,6 @@ spec:
       labels:
         app: bambustudio
     spec:
-      runtimeClassName: nvidia
       # Pin hostname so Bambu Studio's encrypted auth blob
       # (BambuNetworkEngine.conf) stays decryptable across pod rollouts.
       # Without this, the ReplicaSet-hashed hostname (e.g. bambustudio-

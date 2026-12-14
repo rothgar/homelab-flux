@@ -14,7 +14,6 @@ spec:
   deviceClassName: default-wolf
   template:
     spec:
-      runtimeClassName: nvidia
       nodeSelector:
         games-on-whales.io/gaming: "true"
       resourceClaims:

@@ -13,7 +13,6 @@ spec:
       labels:
         app: whisper-webui
     spec:
-      runtimeClassName: nvidia
       # CUDA 13 dropped Pascal (sm_61) support — the container's runtime
       # segfaults on init if scheduled on z (Quadro P1000, compute 6.1).
       # Use the NFD-populated `nvidia.com/gpu.compute.major` label to steer
