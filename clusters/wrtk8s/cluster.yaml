@@ -1,9 +1,9 @@
 kind: Cluster
 name: wrtk8s
 kubernetes:
-  version: v1.37.2
+  version: v1.37.3
 talos:
-  version: v1.14.7
+  version: v1.15.0-rc.0
 features:
   enableWorkloadProxy: true
 patches:
@@ -148,6 +148,7 @@ patches:
   - file: patches/spark-uservolumeconfig.yaml
   - file: patches/spark-nvidia-modules.yaml
   - file: patches/gb10-nvidia.yaml
+  - file: patches/gb10-rdma-modules.yaml
   - file: patches/kubelet.yaml
   - file: patches/gr8.yaml
 ---
@@ -167,6 +168,7 @@ patches:
   - file: patches/sparky.yaml
   - file: patches/spark-nvidia-modules.yaml
   - file: patches/gb10-nvidia.yaml
+  - file: patches/gb10-rdma-modules.yaml
   - file: patches/kubelet.yaml
   - file: patches/gr8.yaml
 ---

@@ -1,12 +1,15 @@
-# ⚠ NOT WIRED INTO cluster.yaml — wire it together with the ConnectX-7 link work (cx7-spark.yaml / cx7-sparky.yaml).
-#
-# RDMA userspace modules for NCCL over the ConnectX-7 ports, from the dgx cluster's gb10-nvidia.yaml (which loaded
-# them alongside the nvidia modules): rdma_ucm for the RDMA connection manager's /dev/infiniband/rdma_cm, ib_umad for
-# /dev/infiniband/umad*. The two-Spark LeaderWorkerSets in vllm-system/lws need these once their gpu-rdma claims are
-# scheduled. Kept in its own file so gb10-nvidia.yaml, which both Sparks run, doesn't change until then. Check the
-# merged module list (`talosctl -n spark get machineconfig -o yaml`) after wiring: both files set machine.kernel.modules.
+# RDMA userspace modules for NCCL over the ConnectX-7 ports on both Sparks (the two-Spark LeaderWorkerSets in
+# vllm-system/lws check for /dev/infiniband at start):
+# - ib_uverbs for /dev/infiniband/uverbs*. Talos 1.15's kernel (7.3) split it: mlx5_ib now depends on
+#   ib_uverbs_support, so loading the ConnectX-7 driver no longer pulls ib_uverbs in, and nothing creates the uverbs
+#   devices (on 1.14 they appeared on their own).
+# - rdma_ucm for the RDMA connection manager's /dev/infiniband/rdma_cm.
+# - ib_umad for /dev/infiniband/umad*.
+# gb10-nvidia.yaml and spark-nvidia-modules.yaml also set machine.kernel.modules; check the merged list with
+# `talosctl -n spark get machineconfig -o yaml`.
 machine:
   kernel:
     modules:
+      - name: ib_uverbs
       - name: rdma_ucm
       - name: ib_umad
