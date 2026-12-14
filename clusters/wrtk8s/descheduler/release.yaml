@@ -18,6 +18,14 @@ spec:
       profiles:
         - name: default
           pluginConfig:
+            # Never evict pods at or above plex-high-priority (1000000). Plex is
+            # pinned to mini by its AMD GPU claim, so an eviction (e.g.
+            # LowNodeUtilization on a busy mini) only restarts it in place and
+            # drops streams.
+            - name: DefaultEvictor
+              args:
+                priorityThreshold:
+                  value: 1000000
             - name: RemoveDuplicates
             - name: RemovePodsViolatingNodeTaints
             - name: RemovePodsViolatingNodeAffinity
@@ -55,6 +63,12 @@ spec:
                 minPodLifetimeSeconds: 3600
                 includingInitContainers: true
           plugins:
+            filter:
+              enabled:
+                - DefaultEvictor
+            preEvictionFilter:
+              enabled:
+                - DefaultEvictor
             balance:
               enabled:
                 - RemoveDuplicates
