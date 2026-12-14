@@ -21,6 +21,10 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: nvidia-gpu-exporter
+      annotations:
+        # Talos 1.15 has no nvidia runtime: the gpu-operator's NRI plugin injects
+        # every GPU plus NVML through CDI, as it does for its own GFD pods.
+        nvidia.cdi.k8s.io/container.exporter: management.nvidia.com/gpu=all
     spec:
       serviceAccountName: nvidia-gpu-exporter
       nodeSelector:
