@@ -125,7 +125,7 @@ metadata:
   name: qwen38-flash-next
   namespace: vllm-system
 spec:
-  replicas: 0   # parked for the 4-bit benchmark runs on spark (personal-ai-hardware)
+  replicas: 1
   leaderWorkerTemplate:
     size: 2
     # A failed rank stops both boxes; recreate the pair, which boots again from the local caches.
