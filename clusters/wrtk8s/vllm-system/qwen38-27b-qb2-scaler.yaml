@@ -36,6 +36,10 @@ kind: HTTPScaledObject
 metadata:
   name: qwen38-27b-qb2
   namespace: vllm-system
+  annotations:
+    # Paused at 0 for the Qwen4-35B-A3B benchmark on qb2 (personal-ai-hardware), which needs all 4 chips; the
+    # http add-on copies this onto the ScaledObject. Remove to resume scale-from-zero.
+    autoscaling.keda.sh/paused-replicas: "0"
 spec:
   # Host headers clients send, with and without the port.
   hosts:
