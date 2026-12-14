@@ -150,6 +150,61 @@ spec:
         resourceClaims:
           - name: fabric
             resourceClaimTemplateName: qwen38-flash-next-rank0
+        # gr8 resolves POOL once at startup. Wait until both names resolve to live pods (a dead pod's IP times out;
+        # a live pod refuses port 9) with the same answer for 10 s, so a rank never dials a replaced pod's address.
+        initContainers:
+          - name: wait-peers
+            image: ghcr.io/kindlingai/gr8:v1.8.0
+            command:
+              - /usr/bin/python3
+              - -c
+              - |
+                import os, socket, time
+                names, me = os.environ["POOL"].split(","), os.environ["POD_IP"]
+                def alive(ip):
+                    if ip == me:
+                        return True
+                    s = socket.socket()
+                    s.settimeout(2)
+                    try:
+                        s.connect((ip, 9))
+                        return True
+                    except ConnectionRefusedError:
+                        return True
+                    except OSError:
+                        return False
+                    finally:
+                        s.close()
+                last, streak = None, 0
+                while streak < 10:
+                    try:
+                        ips = [socket.gethostbyname(n) for n in names]
+                    except OSError as e:
+                        ips = None
+                        print("resolve:", e, flush=True)
+                    ok = ips is not None and me in ips and all(alive(i) for i in ips)
+                    if ok and ips == last:
+                        streak += 1
+                    else:
+                        streak = 1 if ok else 0
+                        print("peers", ips, "ok" if ok else "waiting", flush=True)
+                    last = ips
+                    time.sleep(1)
+                print("peers settled:", ",".join(last), flush=True)
+            env:
+              - name: POOL
+                value: qwen38-flash-next-0.qwen38-flash-next.vllm-system.svc.cluster.local,qwen38-flash-next-0-1.qwen38-flash-next.vllm-system.svc.cluster.local
+              - name: POD_IP
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
         containers:
           - name: gr8
             image: ghcr.io/kindlingai/gr8:v1.8.0
@@ -249,6 +304,61 @@ spec:
         securityContext:
           seccompProfile:
             type: RuntimeDefault
+        # gr8 resolves POOL once at startup. Wait until both names resolve to live pods (a dead pod's IP times out;
+        # a live pod refuses port 9) with the same answer for 10 s, so a rank never dials a replaced pod's address.
+        initContainers:
+          - name: wait-peers
+            image: ghcr.io/kindlingai/gr8:v1.8.0
+            command:
+              - /usr/bin/python3
+              - -c
+              - |
+                import os, socket, time
+                names, me = os.environ["POOL"].split(","), os.environ["POD_IP"]
+                def alive(ip):
+                    if ip == me:
+                        return True
+                    s = socket.socket()
+                    s.settimeout(2)
+                    try:
+                        s.connect((ip, 9))
+                        return True
+                    except ConnectionRefusedError:
+                        return True
+                    except OSError:
+                        return False
+                    finally:
+                        s.close()
+                last, streak = None, 0
+                while streak < 10:
+                    try:
+                        ips = [socket.gethostbyname(n) for n in names]
+                    except OSError as e:
+                        ips = None
+                        print("resolve:", e, flush=True)
+                    ok = ips is not None and me in ips and all(alive(i) for i in ips)
+                    if ok and ips == last:
+                        streak += 1
+                    else:
+                        streak = 1 if ok else 0
+                        print("peers", ips, "ok" if ok else "waiting", flush=True)
+                    last = ips
+                    time.sleep(1)
+                print("peers settled:", ",".join(last), flush=True)
+            env:
+              - name: POOL
+                value: qwen38-flash-next-0.qwen38-flash-next.vllm-system.svc.cluster.local,qwen38-flash-next-0-1.qwen38-flash-next.vllm-system.svc.cluster.local
+              - name: POD_IP
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.podIP
+            securityContext:
+              runAsUser: 1000
+              runAsGroup: 1000
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: [ALL]
         containers:
           - name: gr8
             image: ghcr.io/kindlingai/gr8:v1.8.0

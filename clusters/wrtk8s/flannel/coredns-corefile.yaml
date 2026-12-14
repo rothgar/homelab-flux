@@ -13,6 +13,10 @@
 #   every external name. Answer it here instead of forwarding it.
 # - serve_stale hands back the last good answer (up to 1h old) while it
 #   refreshes, so a refused refresh doesn't fail the lookup.
+# - cluster.local is not cached: the kubernetes plugin answers it from its
+#   informer, and serve_stale would hand a restarted pod's old IP to the first
+#   lookup after the TTL (qwen38-flash-next's ranks resolve each other once at
+#   startup and then dial a dead address).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -55,6 +59,8 @@ spec:
               }
               cache 300 {
                   serve_stale 1h immediate
+                  disable success cluster.local
+                  disable denial cluster.local
               }
               loop
               reload
