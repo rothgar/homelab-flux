@@ -1,0 +1,19 @@
+# Tenstorrent card firmware, flashed by tt-k8s-driver-manager (release.yaml) through a per-node Job. Bump `version`
+# to upgrade; the bundle comes from github.com/tenstorrent/tt-system-firmware releases (fw_pack-<version>.fwbundle)
+# and tt-smi should read back `<version>.0` afterwards. Check progress with
+#   kubectl get tenstorrentfirmwarepolicies -o wide
+#
+# Flash with the chips idle: stop bench runs and keep qwen38-27b-qb2 scaled to 0 first. No drain: qb2's only other
+# pods are DaemonSets.
+apiVersion: firmware.tenstorrent.com/v1alpha1
+kind: TenstorrentFirmwarePolicy
+metadata:
+  name: tt-firmware
+spec:
+  version: "19.17.1"
+  nodeAffinity:
+    matchLabels:
+      kubernetes.io/hostname: qb2
+  upgradePolicy:
+    drain:
+      enable: false
