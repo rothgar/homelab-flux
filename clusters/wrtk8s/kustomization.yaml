@@ -24,6 +24,7 @@ resources:
   - kepler
   - kubelet-csr-approver
   - kvmm
+  - kvm-device-plugin
   - linkding
   - lws-system
   - mealie
@@ -66,6 +67,7 @@ resources:
   - whisper-webui
   - fenrir
   - arm
+  - android-emulator
   - audiomass
   - bambustudio
   - git

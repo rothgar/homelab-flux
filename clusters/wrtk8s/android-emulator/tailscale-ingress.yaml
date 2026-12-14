@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: android-emulator-tailscale
+  namespace: android-emulator
+spec:
+  ingressClassName: tailscale
+  rules:
+    - host: android-emulator
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: android-emulator
+                port:
+                  number: 6080
+  tls:
+    - hosts:
+        - android-emulator

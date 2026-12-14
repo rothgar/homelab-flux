@@ -1,0 +1,96 @@
+# Android emulator with the Play Store for testing the rabble.radio app.
+# Screen in a browser (noVNC) on the tailnet for sign-ins; adb on the tailnet
+# for builds and test runs. Play Store images only accept adb from the key
+# kept on the volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: android-emulator
+  namespace: android-emulator
+  labels:
+    app: android-emulator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: android-emulator
+  template:
+    metadata:
+      labels:
+        app: android-emulator
+      annotations:
+        # nodenap would otherwise power 3d off under the emulator.
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: 3d
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: gaming
+          effect: PreferNoSchedule
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1301
+        # /dev/kvm is root:109 on Talos.
+        supplementalGroups: [109]
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: data-dirs
+          image: busybox:1.38
+          command:
+            - sh
+            - -c
+            - mkdir -p /data/emulator /data/android && chown 1300:1301 /data/emulator /data/android
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: emulator
+          image: budtmo/docker-android:emulator_playstore_14.0_v3.9.1-p3@sha256:af534a3f8d968e9e86a10d39dd7bbed874f4f7686f9d269389e701089eb7df70
+          env:
+            - name: EMULATOR_DEVICE
+              value: Nexus 5
+            - name: EMULATOR_DATA_PARTITION
+              value: 8g
+            - name: WEB_VNC
+              value: "true"
+            - name: USER_BEHAVIOR_ANALYTICS
+              value: "false"
+            - name: TZ
+              value: America/Los_Angeles
+          ports:
+            - containerPort: 6080
+              name: novnc
+            - containerPort: 5555
+              name: adb
+          resources:
+            requests:
+              cpu: "4"
+              memory: 6Gi
+              squat.ai/kvm: "1"
+            limits:
+              memory: 8Gi
+              squat.ai/kvm: "1"
+          volumeMounts:
+            - name: data
+              mountPath: /home/androidusr/emulator
+              subPath: emulator
+            - name: data
+              mountPath: /home/androidusr/.android
+              subPath: android
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: android-emulator-data
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi

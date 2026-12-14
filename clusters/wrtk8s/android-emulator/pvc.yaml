@@ -1,0 +1,13 @@
+# The AVD (with its Google and app sign-ins) and the adb key survive restarts.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: android-emulator-data
+  namespace: android-emulator
+spec:
+  storageClassName: synology-iscsi
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 32Gi

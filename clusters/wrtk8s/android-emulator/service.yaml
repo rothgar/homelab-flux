@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: android-emulator
+  namespace: android-emulator
+  labels:
+    app: android-emulator
+spec:
+  ports:
+    - port: 6080
+      targetPort: novnc
+      name: novnc
+  selector:
+    app: android-emulator
+---
+# adb on the tailnet: `adb connect android-emulator-adb:5555`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: android-emulator-adb
+  namespace: android-emulator
+  labels:
+    app: android-emulator
+  annotations:
+    tailscale.com/expose: "true"
+    tailscale.com/hostname: "android-emulator-adb"
+spec:
+  type: LoadBalancer
+  ports:
+    - port: 5555
+      targetPort: adb
+      protocol: TCP
+      name: adb
+  selector:
+    app: android-emulator
