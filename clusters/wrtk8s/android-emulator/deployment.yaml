@@ -44,7 +44,12 @@ spec:
           command:
             - sh
             - -c
-            - mkdir -p /data/emulator /data/android && chown 1300:1301 /data/emulator /data/android
+            # Locks left by a killed emulator would stop the next one booting;
+            # Recreate and the ReadWriteOnce volume mean no other one runs.
+            - |
+              mkdir -p /data/emulator /data/android
+              find /data/emulator -name '*.lock' -prune -exec rm -rf {} +
+              chown 1300:1301 /data/emulator /data/android
           securityContext:
             runAsUser: 0
           volumeMounts:
@@ -68,6 +73,8 @@ spec:
               value: "2040"
             - name: USER_BEHAVIOR_ANALYTICS
               value: "false"
+            - name: EMULATOR_ADDITIONAL_ARGS
+              value: -no-metrics
             - name: TZ
               value: America/Los_Angeles
           ports:
