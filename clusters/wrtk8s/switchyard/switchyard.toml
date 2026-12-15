@@ -24,6 +24,16 @@ base_url = "http://aperture.switchyard.svc.cluster.local"
 forward_auth = true
 timeout_ms = 600000
 
+# The capable tier answers about one attempt in ten with HTTP 429. With
+# forwarded credentials a 429 starts no cooldown, so each retry only delays the
+# fall-through to efficient; none here sends it there on the first 429.
+[llm_clients.aperture_capable]
+format = "anthropic_messages"
+base_url = "http://aperture.switchyard.svc.cluster.local"
+forward_auth = true
+timeout_ms = 600000
+max_retries = 0
+
 # Since 2026-11-27 Aperture serves its one local model (qwen3.8-flash-next)
 # on /v1/chat/completions only ("available via openai_chat, not
 # anthropic_messages"); Switchyard translates between the two wire formats.
@@ -55,7 +65,7 @@ timeout_ms = 600000
 # their routine turns on qb2 (owner, weekly limit at 27% after 7.5 hours).
 [targets.capable]
 id = "claude-sonnet-5"
-llm_client = "aperture"
+llm_client = "aperture_capable"
 reasoning_effort = "high"
 omit_body_fields = ["thinking", "tool_choice"]
 extra_body = { thinking = { type = "adaptive" } }
