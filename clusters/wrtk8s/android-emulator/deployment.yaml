@@ -1,7 +1,7 @@
-# Android emulator with the Play Store for testing the rabble.radio app.
-# Screen in a browser (noVNC) on the tailnet for sign-ins; adb on the tailnet
-# for builds and test runs. Play Store images only accept adb from the key
-# kept on the volume.
+# Android emulator with the Play Store for the rabble.radio factory's app
+# testing. Screen in a browser (noVNC) on the tailnet; adb on the tailnet;
+# mobile-mcp and an APK upload for factory boxes behind a bearer token. Play
+# Store images only accept adb from the key kept on the volume.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -92,7 +92,75 @@ spec:
               subPath: android
             - name: dshm
               mountPath: /dev/shm
+        - name: mobile-mcp
+          image: budtmo/docker-android:emulator_playstore_14.0_v3.9.1-p3@sha256:af534a3f8d968e9e86a10d39dd7bbed874f4f7686f9d269389e701089eb7df70
+          command:
+            - sh
+            - -c
+            - |
+              [ -n "$MOBILEMCP_AUTH" ] || { echo "android-mcp token missing"; sleep 60; exit 1; }
+              # A second adb server, so it never restarts the emulator container's.
+              export ANDROID_ADB_SERVER_PORT=5038
+              ( while true; do adb connect 127.0.0.1:5555 >/dev/null 2>&1; sleep 20; done ) &
+              exec npx -y @mobilenext/mobile-mcp@1.0.22 --listen 0.0.0.0:3000
+          env:
+            - name: MOBILEMCP_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: android-mcp
+                  key: token
+                  optional: true
+          ports:
+            - containerPort: 3000
+              name: mcp
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /home/androidusr/.android
+              subPath: android
+            - name: apks
+              mountPath: /apks
+              readOnly: true
+        - name: apk-upload
+          image: budtmo/docker-android:emulator_playstore_14.0_v3.9.1-p3@sha256:af534a3f8d968e9e86a10d39dd7bbed874f4f7686f9d269389e701089eb7df70
+          command: ["python3", "/opt/apk-upload/apk-upload.py"]
+          env:
+            - name: MOBILEMCP_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: android-mcp
+                  key: token
+                  optional: true
+          ports:
+            - containerPort: 8080
+              name: upload
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: upload
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: apks
+              mountPath: /apks
+            - name: apk-upload
+              mountPath: /opt/apk-upload
       volumes:
+        - name: apks
+          emptyDir:
+            sizeLimit: 3Gi
+        - name: apk-upload
+          configMap:
+            name: apk-upload
         - name: data
           persistentVolumeClaim:
             claimName: android-emulator-data

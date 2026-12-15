@@ -19,3 +19,33 @@ spec:
   tls:
     - hosts:
         - android-emulator
+---
+# Factory boxes: MCP at /mcp, APK upload at /apk/<name>.apk (Bearer token).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: android-mcp-tailscale
+  namespace: android-emulator
+spec:
+  ingressClassName: tailscale
+  rules:
+    - host: android-mcp
+      http:
+        paths:
+          - path: /mcp
+            pathType: Prefix
+            backend:
+              service:
+                name: android-emulator
+                port:
+                  number: 3000
+          - path: /apk
+            pathType: Prefix
+            backend:
+              service:
+                name: android-emulator
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - android-mcp

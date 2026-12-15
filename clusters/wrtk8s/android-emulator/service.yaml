@@ -10,6 +10,12 @@ spec:
     - port: 6080
       targetPort: novnc
       name: novnc
+    - port: 3000
+      targetPort: mcp
+      name: mcp
+    - port: 8080
+      targetPort: upload
+      name: upload
   selector:
     app: android-emulator
 ---
