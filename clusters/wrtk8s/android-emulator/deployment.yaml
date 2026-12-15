@@ -60,6 +60,12 @@ spec:
               value: 8g
             - name: WEB_VNC
               value: "true"
+            # A portrait desktop tall enough for the 1080x1920 phone at full
+            # size; the image's 1600x900 default shrinks it to half.
+            - name: SCREEN_WIDTH
+              value: "1200"
+            - name: SCREEN_HEIGHT
+              value: "2040"
             - name: USER_BEHAVIOR_ANALYTICS
               value: "false"
             - name: TZ
