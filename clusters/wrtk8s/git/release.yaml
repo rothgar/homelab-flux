@@ -113,7 +113,7 @@ spec:
     # `actions register` is idempotent, so it simply re-runs on every start.
     extraContainers:
       - name: runner-registrar
-        image: code.forgejo.org/forgejo/forgejo:17.0.3-rootless
+        image: code.forgejo.org/forgejo/forgejo:17.0.4-rootless
         command:
           - sh
           - -c
