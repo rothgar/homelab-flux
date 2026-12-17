@@ -40,7 +40,7 @@ spec:
       containers:
         - name: bridge
           # renovate: image=druggeri/alertmanager_gotify_bridge
-          image: druggeri/alertmanager_gotify_bridge:2.3.2
+          image: druggeri/alertmanager_gotify_bridge:2.3.4
           ports:
             - name: http
               containerPort: 8080
