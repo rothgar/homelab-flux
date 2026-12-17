@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: readeck-tailscale
+  namespace: readeck
+spec:
+  ingressClassName: tailscale
+  rules:
+    - host: readeck
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: readeck
+                port:
+                  number: 8000
+  tls:
+    - hosts:
+        - readeck

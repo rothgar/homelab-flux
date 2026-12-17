@@ -1,0 +1,80 @@
+# Read-it-later app: https://readeck.org
+# The first visit to the web UI creates the admin user.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: readeck
+  namespace: readeck
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: readeck
+  template:
+    metadata:
+      labels:
+        app: readeck
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: readeck
+          image: codeberg.org/readeck/readeck:0.23.6
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: READECK_SERVER_HOST
+              value: 0.0.0.0
+            - name: READECK_SERVER_PORT
+              value: "8000"
+            - name: READECK_ALLOWED_HOSTS
+              value: readeck.gerbil-dragon.ts.net
+            - name: READECK_LOG_FORMAT
+              value: text
+            # Defaults to NumCPU, which is far more than one user needs.
+            - name: READECK_WORKER_NUMBER
+              value: "2"
+          volumeMounts:
+            - name: data
+              mountPath: /readeck
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: readeck-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: readeck
+  namespace: readeck
+spec:
+  selector:
+    app: readeck
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

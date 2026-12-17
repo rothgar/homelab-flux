@@ -49,6 +49,7 @@ resources:
   - omni-cd
   - paperless-ngx
   - reaparr
+  - readeck
   - romm
   - registry
   - resolve-db
