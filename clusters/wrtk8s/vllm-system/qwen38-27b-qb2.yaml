@@ -41,7 +41,7 @@ spec:
           resourceClaimTemplateName: tt-4chip
       containers:
         - name: vllm
-          image: cr.jgarr.net/qb2-bench/qwen38-qb2-dflash:75f94c6c7a7e-3
+          image: cr.jgarr.net/qb2-bench/qwen38-qb2-dflash:75f94c6c7a7e-4
           # The image's run.sh builds the vLLM command and appends these.
           args:
             - --host
@@ -54,6 +54,10 @@ spec:
             # (90% of prompt tokens hit on 2026-12-03, while Switchyard reported 0).
             - --enable-prompt-tokens-details
           env:
+            # Images per request (the bundle's run.sh defaults to 4). Claude Code resends every
+            # screenshot in a conversation, so a box's 5th screenshot failed the whole session.
+            - name: QWEN36_MAX_IMAGES
+              value: "32"
             # Caches on qb2's model disk, the same paths the bench pod used, so a start reuses the
             # compiled kernels and converted weights (cold build ~17 min, warm start ~5 min).
             - name: HF_HOME
