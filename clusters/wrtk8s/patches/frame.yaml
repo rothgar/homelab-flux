@@ -1,0 +1,24 @@
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: frame
+---
+# Single 1 TB NVMe: keep EPHEMERAL small and give the rest to local-path
+# (mounted at /var/mnt/local-path, the provisioner's default node path).
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: disk.transport == "nvme"
+  maxSize: 100GiB
+  grow: false
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: local-path
+provisioning:
+  diskSelector:
+    match: disk.transport == "nvme"
+  minSize: 10GiB
+  grow: true

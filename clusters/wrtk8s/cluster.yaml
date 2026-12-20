@@ -37,6 +37,7 @@ machines:
   - 4c5615cc-1dd2-11b2-8000-4cbb47001716 # sparky (arm64, DGX Spark GB10)
   - c828b893-c76a-4b1c-a7c6-345a6053adf6 # 3d (amd64, RTX 3060, Wolf game-streaming)
   - ab006b9c-b14d-0000-0000-000000000000 # qb2 (amd64, Tenstorrent QuietBox 2, 4x Blackhole)
+  - 99f5a5c4-dd40-f011-bf91-240346800388 # frame (amd64, Ryzen AI 5 340 + Radeon 840M)
 ---
 kind: Machine
 systemExtensions:
@@ -213,4 +214,20 @@ kernelArgs:
   - hugepages=8
 patches:
   - file: patches/qb2.yaml
+  - file: patches/kubelet.yaml
+---
+# frame: Ryzen AI 5 340 with a Radeon 840M iGPU. amdgpu gives it /dev/dri, so NFD
+# labels it amdgpu-present and the AMD DRA plugin can hand Plex its GPU.
+kind: Machine
+systemExtensions:
+  - siderolabs/amd-ucode
+  - siderolabs/amdgpu
+  - siderolabs/iscsi-tools
+name: 99f5a5c4-dd40-f011-bf91-240346800388 # frame
+kernelArgs:
+  - talos.dashboard.disabled=1
+  - nfs.nfs4_disable_idmapping=1
+patches:
+  - file: patches/frame.yaml
+  - file: patches/k10temp.yaml
   - file: patches/kubelet.yaml
