@@ -86,7 +86,7 @@ spec:
             # Temporary: records the upstream status and error behind the
             # capable tier's "unavailable" fall-throughs.
             - name: RUST_LOG
-              value: info,switchyard_llm_client=debug
+              value: info,switchyard_libsy=debug,switchyard_llm_client=debug,switchyard_server=debug
           ports:
             - name: http
               containerPort: 4000
