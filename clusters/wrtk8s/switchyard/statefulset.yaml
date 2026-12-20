@@ -83,6 +83,10 @@ spec:
           env:
             - name: HOME
               value: /tmp
+            # Temporary: records the upstream status and error behind the
+            # capable tier's "unavailable" fall-throughs.
+            - name: RUST_LOG
+              value: info,switchyard_llm_client=debug
           ports:
             - name: http
               containerPort: 4000
