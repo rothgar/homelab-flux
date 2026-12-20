@@ -20,17 +20,25 @@ spec:
     metadata:
       labels:
         app: android-emulator
-      annotations:
-        # nodenap would otherwise power 3d off under the emulator.
-        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
     spec:
-      nodeSelector:
-        kubernetes.io/hostname: 3d
-      tolerations:
-        - key: dedicated
-          operator: Equal
-          value: gaming
-          effect: PreferNoSchedule
+      # Kept off 3d so nodenap can power it down. mini is always on; qb2 only
+      # if mini is full (nodenap wakes it for the pending pod and may later
+      # move the emulator back to mini to power qb2 off).
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [mini, qb2]
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [mini]
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 1301
