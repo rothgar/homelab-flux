@@ -69,6 +69,7 @@ resources:
   - fenrir
   - arm
   - android-emulator
+  - pds
   - audiomass
   - bambustudio
   - git

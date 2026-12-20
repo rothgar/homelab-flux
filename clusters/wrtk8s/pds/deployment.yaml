@@ -1,0 +1,106 @@
+# Bluesky PDS for rabble.radio's fixed pool of test accounts
+# (tester01.rabble.rodeo ...). Public at https://pds.rabble.rodeo through the
+# Cloudflare tunnel, with *.rabble.rodeo routed here too so the PDS answers
+# handle checks (/.well-known/atproto-did). Accounts are real: DIDs live in
+# plc.directory and bsky.network crawls the repos.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pds
+  namespace: pds
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pds
+  template:
+    metadata:
+      labels:
+        app: pds
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 1000
+      # Always-on nodes: nodenap powers the others down, and a sleeping PDS
+      # drops out of the relay.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [pi5-1, pi5-2, pi4-1, pi4-2]
+      containers:
+        - name: pds
+          image: ghcr.io/bluesky-social/pds:0.4.7001@sha256:3d8625e1294ccd4642fdc9a1e23eb6f502847e582f9599262761beaac57dbdfa
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - secretRef:
+                name: pds
+          env:
+            - name: PDS_HOSTNAME
+              value: pds.rabble.rodeo
+            - name: PDS_SERVICE_HANDLE_DOMAINS
+              value: .rabble.rodeo
+            - name: PDS_INVITE_REQUIRED
+              value: "true"
+            - name: PDS_DATA_DIRECTORY
+              value: /pds
+            - name: PDS_BLOBSTORE_DISK_LOCATION
+              value: /pds/blocks
+            # Show recordings are copied into the host's repo as blobs.
+            - name: PDS_BLOB_UPLOAD_LIMIT
+              value: "524288000"
+            - name: PDS_DID_PLC_URL
+              value: https://plc.directory
+            - name: PDS_BSKY_APP_VIEW_URL
+              value: https://api.bsky.app
+            - name: PDS_BSKY_APP_VIEW_DID
+              value: did:web:api.bsky.app
+            - name: PDS_REPORT_SERVICE_URL
+              value: https://mod.bsky.app
+            - name: PDS_REPORT_SERVICE_DID
+              value: did:plc:ar7c4by46qjdydhdevvrndac
+            - name: PDS_CRAWLERS
+              value: https://bsky.network
+            - name: LOG_ENABLED
+              value: "true"
+          volumeMounts:
+            - name: data
+              mountPath: /pds
+          readinessProbe:
+            httpGet:
+              path: /xrpc/_health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pds-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pds
+  namespace: pds
+spec:
+  selector:
+    app: pds
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
