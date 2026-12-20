@@ -52,7 +52,7 @@ metadata:
 rules:
   - apiGroups: ["discovery.k8s.io"]
     resources: ["endpointslices"]
-    verbs: ["get", "patch", "update"]
+    verbs: ["get", "create", "patch", "update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -114,23 +114,38 @@ spec:
                     echo "no interceptor pods ready; aborting"
                     exit 1
                   fi
-                  # Build the endpoints: array as a JSON merge patch.
-                  endpoints=""
-                  sep=""
-                  for ip in $IPS; do
-                    endpoints="${endpoints}${sep}{\"addresses\":[\"${ip}\"],\"conditions\":{\"ready\":true}}"
-                    sep=","
-                  done
-                  patch="{\"endpoints\":[${endpoints}]}"
                   count=$(printf '%s\n' "$IPS" | wc -l | tr -d ' ')
 
+                  # Server-side apply the whole slice so it is recreated if
+                  # it goes missing (a bare patch failed every run once the
+                  # slice was deleted, leaving whisper with no backend).
                   for t in $TARGETS; do
                     ns=${t%/*}
                     name=${t#*/}
-                    echo "patching $ns/$name with $count endpoint(s): $IPS"
-                    kubectl -n "$ns" patch endpointslice "$name" \
-                      --type=merge \
-                      -p "$patch"
+                    echo "applying $ns/$name with $count endpoint(s): $IPS"
+                    {
+                      printf '%s\n' \
+                        "apiVersion: discovery.k8s.io/v1" \
+                        "kind: EndpointSlice" \
+                        "metadata:" \
+                        "  name: $name" \
+                        "  namespace: $ns" \
+                        "  labels:" \
+                        "    kubernetes.io/service-name: $name" \
+                        "    endpointslice.kubernetes.io/managed-by: keda-ep-reconciler" \
+                        "addressType: IPv4" \
+                        "ports:" \
+                        "  - name: http" \
+                        "    port: $INTERCEPTOR_PORT" \
+                        "    protocol: TCP" \
+                        "endpoints:"
+                      for ip in $IPS; do
+                        printf '%s\n' \
+                          "  - addresses: [\"$ip\"]" \
+                          "    conditions: {ready: true}"
+                      done
+                    } | kubectl apply --server-side --force-conflicts \
+                          --field-manager=keda-ep-reconciler -f -
                   done
           # Interceptor pods are long-lived; this is pure maintenance work.
           # Tolerate a slow start if the API server is briefly unreachable.

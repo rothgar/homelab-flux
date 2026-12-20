@@ -4,7 +4,8 @@ metadata:
   name: whisper-webui
   namespace: default
 spec:
-  replicas: 1
+  # No replicas: the KEDA HTTPScaledObject owns the count (0-1). Setting it
+  # here made Flux scale up every reconcile, only for KEDA to kill it again.
   selector:
     matchLabels:
       app: whisper-webui
