@@ -21,24 +21,23 @@ spec:
       labels:
         app: android-emulator
     spec:
-      # Kept off 3d so nodenap can power it down. mini is always on; qb2 only
-      # if mini is full (nodenap wakes it for the pending pod and may later
-      # move the emulator back to mini to power qb2 off).
+      # Any x86 node (squat.ai/kvm is on every amd64 node), preferring workers
+      # over the control plane. No safe-to-evict pin, so nodenap can move it
+      # and power the node it was on down.
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: kubernetes.io/hostname
+                  - key: kubernetes.io/arch
                     operator: In
-                    values: [mini, qb2]
+                    values: [amd64]
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:
                 matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: [mini]
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 1301
