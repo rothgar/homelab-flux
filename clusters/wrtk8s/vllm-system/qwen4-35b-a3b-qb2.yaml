@@ -42,7 +42,7 @@ spec:
       initContainers:
         - name: fetch-weights
           # renovate: datasource=git-refs depName=https://huggingface.co/moconnor/qwen4-35b-a3b-qb2-regen currentValue=main
-          image: ghcr.io/rothgar/qwen4-35b-a3b-qb2:21338969525438e6ca71851e8e94eab7f4ab6688
+          image: ghcr.io/rothgar/qwen4-35b-a3b-qb2:1f808455ef8c6e8505bc81c804b101b6d7e83623
           command: [bash, /opt/bundle/fetch-weights.sh]
           env:
             - name: HF_HOME
@@ -56,7 +56,7 @@ spec:
       containers:
         - name: tt-lab
           # renovate: datasource=git-refs depName=https://huggingface.co/moconnor/qwen4-35b-a3b-qb2-regen currentValue=main
-          image: ghcr.io/rothgar/qwen4-35b-a3b-qb2:21338969525438e6ca71851e8e94eab7f4ab6688
+          image: ghcr.io/rothgar/qwen4-35b-a3b-qb2:1f808455ef8c6e8505bc81c804b101b6d7e83623
           # The image's run.sh builds the tt-lab command (defaults: 8 users, MTP-3, vision) and appends these.
           # 262,144-token context like qwen38-27b-qb2; the bundle defaults to 1M.
           args:
