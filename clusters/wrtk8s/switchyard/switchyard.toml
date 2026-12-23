@@ -186,19 +186,20 @@ id = "claude-sonnet-5"
 type = "passthrough"
 target = "sonnet"
 
-# The routed model. Same shape as upstream examples/claude/switchyard.toml,
-# with the judge and the efficient tier on local models.
+# The routed model: the judge picks a tier for each user turn, and a refused or
+# failed call falls through to the other tier. Not the `composite` route: its
+# planning prompt goes in front of Claude Code's own system prompt, and Anthropic
+# answers a subscription request changed that way with a 429. Setting
+# `capable_system_prompt = ""` there still sends an empty block (v0.4.0, v0.5.0).
 [routes.smart]
 id = "switchyard"
-type = "composite"
-
-[routes.smart.classifier]
+type = "llm_classifier"
 mode = "custom"
-target = "judge"
+models = { judge = ["judge"], capable = ["capable"], efficient = ["efficient"], any = ["capable", "efficient"] }
+default_target = "efficient"
 classify_trigger = "user_turn"
 recent_turn_window = 6
 max_output_tokens = 256
-fail_open = true
 message_hash_fallback = true
 judge_deadline_ms = 60000
 
@@ -237,13 +238,4 @@ response_schema = '''
   "additionalProperties": false
 }
 '''
-
-[routes.smart.classifier.policy]
-type = "target_selector"
-selector = "/decision/target"
-
-[routes.smart.stage]
-efficient_target = "efficient"
-capable_target = "capable"
-efficient_first_threshold = 0.5
-capable_first_threshold = 0.0
+policy = { type = "target_selector", selector = "/decision/target" }

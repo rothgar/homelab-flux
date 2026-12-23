@@ -168,7 +168,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(increase(switchyard_decisions_total{algorithm=\"composite\",selected_model=\"qwen3.8-flash-next\"}[$__range])) / sum(increase(switchyard_decisions_total{algorithm=\"composite\"}[$__range]))",
+              "expr": "sum(increase(switchyard_decisions_total{algorithm=\"llm_task_classifier\",selected_model=\"qwen3.8-flash-next\"}[$__range])) / sum(increase(switchyard_decisions_total{algorithm=\"llm_task_classifier\"}[$__range]))",
               "instant": true
             }
           ],
@@ -314,7 +314,7 @@ data:
         {
           "id": 6,
           "type": "stat",
-          "title": "Routing overhead p95 (composite)",
+          "title": "Routing overhead p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -332,7 +332,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "histogram_quantile(0.95, sum by (le) (rate(switchyard_routing_overhead_ms_bucket{algorithm=\"composite\"}[$__range])))",
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(switchyard_routing_overhead_ms_bucket{algorithm=\"llm_task_classifier\"}[$__range])))",
               "instant": true
             }
           ],
@@ -384,7 +384,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (selected_model) (increase(switchyard_decisions_total{algorithm=\"composite\"}[$__rate_interval]))",
+              "expr": "sum by (selected_model) (increase(switchyard_decisions_total{algorithm=\"llm_task_classifier\"}[$__rate_interval]))",
               "legendFormat": "{{selected_model}}"
             }
           ],
@@ -416,7 +416,7 @@ data:
               "sort": "desc"
             }
           },
-          "description": "Requests to the `switchyard` model, by the target the composite router picked."
+          "description": "Requests to the `switchyard` model, by the target the judge picked."
         },
         {
           "id": 8,
@@ -439,7 +439,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (selected_model) (increase(switchyard_decisions_total{algorithm=\"composite\"}[$__range]))",
+              "expr": "sum by (selected_model) (increase(switchyard_decisions_total{algorithm=\"llm_task_classifier\"}[$__range]))",
               "legendFormat": "{{selected_model}}",
               "instant": true
             }
@@ -560,7 +560,7 @@ data:
               "sort": "desc"
             }
           },
-          "description": "Successful calls, including judge calls (composite · judge model)."
+          "description": "Successful calls, including judge calls ."
         },
         {
           "id": 11,
@@ -693,7 +693,7 @@ data:
         {
           "id": 13,
           "type": "timeseries",
-          "title": "Routing overhead (composite)",
+          "title": "Routing overhead",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -711,7 +711,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "histogram_quantile(0.5, sum by (le) (rate(switchyard_routing_overhead_ms_bucket{algorithm=\"composite\"}[$__rate_interval])))",
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(switchyard_routing_overhead_ms_bucket{algorithm=\"llm_task_classifier\"}[$__rate_interval])))",
               "legendFormat": "p50"
             },
             {
@@ -720,7 +720,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "histogram_quantile(0.95, sum by (le) (rate(switchyard_routing_overhead_ms_bucket{algorithm=\"composite\"}[$__rate_interval])))",
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(switchyard_routing_overhead_ms_bucket{algorithm=\"llm_task_classifier\"}[$__rate_interval])))",
               "legendFormat": "p95"
             }
           ],
