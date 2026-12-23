@@ -2,8 +2,7 @@
 # experiment"). A box's Claude Code points at this server instead of Aperture
 # and asks for the model "switchyard"; the route below decides, per user turn,
 # whether the capable tier (Sonnet on Aperture) or the efficient tier (the
-# limit-free local qwen on Aperture) handles it, and the stage router moves
-# between them on tool-activity signals. The decision model is qwen3.8-flash-next,
+# limit-free local qwen on Aperture) handles it. The decision model is qwen3.8-flash-next,
 # also on Aperture: no Claude quota is spent on deciding.
 #
 # Validate: docker compose -f scripts/switchyard/compose.yml run --rm switchyard \
@@ -70,13 +69,12 @@ reasoning_effort = "high"
 omit_body_fields = ["thinking", "tool_choice"]
 extra_body = { thinking = { type = "adaptive" } }
 
-# The triage, rebase and fix-CI boxes' routine turns run on qb2 since
-# 2026-12-03 (no errors in its first day, against 4 in 177 on flash-next);
-# a cold qb2 makes the first turn wait about 5 minutes for it to wake.
+# The triage and fix-CI boxes' routine turns run on the always-on spark pair, so
+# a new issue doesn't wake qb2.
 # The gateway rejects effort "high" for the qwen models (xhigh, medium, low).
 [targets.efficient]
-id = "qwen3.8-27b-qb2"
-llm_client = "qb2"
+id = "qwen3.8-flash-next"
+llm_client = "aperture_chat"
 reasoning_effort = "medium"
 
 # flash-next on the spark pair: the judge below, and the passthrough route
