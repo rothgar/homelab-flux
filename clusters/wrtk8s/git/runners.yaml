@@ -69,6 +69,9 @@ spec:
     backoffLimit: 0
     # Covers a cold machine's boot plus the runner's 3h job timeout.
     activeDeadlineSeconds: 12600
+    # Frees the scratch volume before nodenap powers an idle machine off (15
+    # min); local-path can only clean up on a running node.
+    ttlSecondsAfterFinished: 300
     template:
       metadata:
         labels:
@@ -156,8 +159,17 @@ spec:
               secretName: runner-amd64
           - name: dind-sock
             emptyDir: {}
+          # Images, layers and job workspaces outgrow the small /var partition
+          # on some nodes. The volume is deleted with the pod.
           - name: dind-data
-            emptyDir: {}
+            ephemeral:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: local-path
+                  accessModes: [ReadWriteOnce]
+                  resources:
+                    requests:
+                      storage: 100Gi
           - name: data
             emptyDir: {}
   triggers:
