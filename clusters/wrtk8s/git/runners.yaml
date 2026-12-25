@@ -52,8 +52,9 @@ data:
 ---
 # amd64 jobs run on demand: KEDA starts one pod per queued job and the pod
 # exits after it. The 8Gi request keeps a job off nodes too small for it
-# (iota OOM-killed a shared runner); a pod nothing running can fit stays
-# Pending, and nodenap powers on a machine for it.
+# (iota OOM-killed a shared runner). Jobs run only on nodes with Talos's
+# local-path user volume: elsewhere /var/mnt is read-only and the scratch
+# volume can't be created. A pod that doesn't fit waits for a job to finish.
 apiVersion: keda.sh/v1alpha1
 kind: ScaledJob
 metadata:
@@ -67,10 +68,9 @@ spec:
   failedJobsHistoryLimit: 3
   jobTargetRef:
     backoffLimit: 0
-    # Covers a cold machine's boot plus the runner's 3h job timeout.
+    # Covers a wait for space plus the runner's 3h job timeout.
     activeDeadlineSeconds: 12600
-    # Frees the scratch volume before nodenap powers an idle machine off (15
-    # min); local-path can only clean up on a running node.
+    # Deleting the job deletes its scratch volume.
     ttlSecondsAfterFinished: 300
     template:
       metadata:
@@ -89,8 +89,9 @@ spec:
             requiredDuringSchedulingIgnoredDuringExecution:
               nodeSelectorTerms:
                 - matchExpressions:
-                    - key: node-role.kubernetes.io/control-plane
-                      operator: DoesNotExist
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values: [frame]
         initContainers:
           - name: dind
             image: docker.io/library/docker:29-dind
@@ -159,8 +160,7 @@ spec:
               secretName: runner-amd64
           - name: dind-sock
             emptyDir: {}
-          # Images, layers and job workspaces outgrow the small /var partition
-          # on some nodes. The volume is deleted with the pod.
+          # Images, layers and job workspaces outgrow the small /var partition.
           - name: dind-data
             ephemeral:
               volumeClaimTemplate:
