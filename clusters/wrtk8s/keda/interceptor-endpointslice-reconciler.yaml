@@ -8,9 +8,9 @@
 # (image bump, node drain, OOM, etc.), so we need a periodic reconciler
 # that syncs them.
 #
-# Scope: today only whisper-webui-scaled (default ns) depends on this.
+# Scope: whisper-webui-scaled (default ns) and tts-scaled (tts ns).
 # When another scale-to-zero workload comes along, add its EndpointSlice
-# name to TARGET_ENDPOINTSLICES in the CronJob env below.
+# to TARGETS in the CronJob env below, plus a Role/RoleBinding in its ns.
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -68,6 +68,30 @@ roleRef:
   name: keda-ep-reconciler-default
   apiGroup: rbac.authorization.k8s.io
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: keda-ep-reconciler
+  namespace: tts
+rules:
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "create", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: keda-ep-reconciler
+  namespace: tts
+subjects:
+  - kind: ServiceAccount
+    name: keda-ep-reconciler
+    namespace: keda
+roleRef:
+  kind: Role
+  name: keda-ep-reconciler
+  apiGroup: rbac.authorization.k8s.io
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -93,7 +117,7 @@ spec:
               env:
                 # Space-separated list of "<namespace>/<endpointslice>".
                 - name: TARGETS
-                  value: "default/whisper-webui-scaled"
+                  value: "default/whisper-webui-scaled tts/tts-scaled"
                 - name: INTERCEPTOR_NS
                   value: "keda"
                 - name: INTERCEPTOR_SELECTOR
@@ -147,6 +171,6 @@ spec:
                     } | kubectl apply --server-side --force-conflicts \
                           --field-manager=keda-ep-reconciler -f -
                   done
-          # Interceptor pods are long-lived; this is pure maintenance work.
-          # Tolerate a slow start if the API server is briefly unreachable.
-          backoffLimit: 3
+      # Interceptor pods are long-lived; this is pure maintenance work.
+      # Tolerate a slow start if the API server is briefly unreachable.
+      backoffLimit: 3
