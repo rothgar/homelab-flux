@@ -3,6 +3,9 @@
 # A config file at IMMICH_CONFIG_FILE overrides the DB settings on every
 # startup. Immich does NOT expand ${VAR} in it, so the whole file is
 # rendered by ESO into the immich-config Secret with real values.
+#
+# machineLearning.availabilityChecks is off because its 30s pings wake the
+# scaled-to-zero ML Deployment (ml-scaler.yaml) as soon as it goes idle.
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -68,6 +71,11 @@ spec:
             },
             "passwordLogin": {
               "enabled": true
+            },
+            "machineLearning": {
+              "availabilityChecks": {
+                "enabled": false
+              }
             }
           }
   data:
