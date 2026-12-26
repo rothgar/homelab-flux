@@ -5,6 +5,10 @@ metadata:
   namespace: reaparr
 spec:
   replicas: 1
+  # reaparr-config is RWO iSCSI: a rolling update deadlocks when the new pod
+  # lands on another node.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: reaparr
