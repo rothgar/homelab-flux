@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: kvm-device-plugin
-          image: ghcr.io/squat/generic-device-plugin:0.2.0
+          image: ghcr.io/squat/generic-device-plugin:0.3.0
           args:
             - --domain=squat.ai
             - --device
