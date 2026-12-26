@@ -1,3 +1,16 @@
+# Downloaded speech models, so cold starts don't fetch them again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tts-voices
+  namespace: tts
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: nfs-synology
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -36,7 +49,8 @@ spec:
               mountPath: /app/config
       volumes:
         - name: voices
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: tts-voices
         - name: config
           emptyDir: {}
 ---
