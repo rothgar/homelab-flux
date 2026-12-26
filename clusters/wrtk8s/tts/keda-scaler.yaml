@@ -36,8 +36,9 @@ spec:
   replicas:
     min: 0
     max: 1
-  # 20 min of idle before KEDA scales tts back to 0 replicas. The cold-start
-  # penalty on the next hit (model download + torch init) is a few tens of
-  # seconds, so a longer keep-warm window makes the interactive UX noticeably
-  # smoother in exchange for a bit more idle GPU time.
+  # 20 min of idle before KEDA scales tts back to 0 replicas.
   scaledownPeriod: 1200
+  timeouts:
+    # A node without the 5 GB image needs ~4 min to pull it.
+    conditionWait: 10m
+    responseHeader: 5m
