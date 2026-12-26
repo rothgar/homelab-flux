@@ -61,7 +61,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: plex
-          image: lscr.io/linuxserver/plex:1.43.6.11212-fa660d0cd-ls338
+          image: lscr.io/linuxserver/plex:1.43.6.11212-fa660d0cd-ls339
           ports:
             - containerPort: 32400
           # /identity answers without auth once the media server is up (after
