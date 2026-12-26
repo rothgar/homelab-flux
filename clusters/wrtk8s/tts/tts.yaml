@@ -4,7 +4,8 @@ metadata:
   name: tts
   namespace: tts
 spec:
-  replicas: 1
+  # No replicas: KEDA owns the count (keda-scaler.yaml). Setting it here makes
+  # Flux start a pod on every reconcile.
   selector:
     matchLabels:
       app: tts
