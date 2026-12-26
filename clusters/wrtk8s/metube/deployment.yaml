@@ -30,7 +30,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: metube
-          image: ghcr.io/alexta69/metube:2026.12.17
+          image: ghcr.io/alexta69/metube:2026.12.25
           ports:
             - containerPort: 8081
               name: http
