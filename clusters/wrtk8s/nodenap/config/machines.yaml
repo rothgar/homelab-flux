@@ -48,7 +48,8 @@ spec:
   sensor:
     http: {url: "http://10.1.2.17/rpc/Switch.GetStatus?id=0", field: apower}
   bootTimeout: 10m
-  profile: {idleWatts: "120", maxWatts: "1300", offWatts: "0"}
+  # Measured 575 W idle (Shelly, 2026-12-26): the Blackhole cards draw it with no model loaded.
+  profile: {idleWatts: "575", maxWatts: "1300", offWatts: "0"}
 ---
 apiVersion: power.nodenap.rothgar.github.io/v1alpha1
 kind: Machine
